@@ -1,0 +1,15 @@
+﻿# Python
+__pycache__/
+*.pyc
+.venv/
+*.duckdb
+*.parquet
+data/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+
+# Secrets
+.env
+.env.local
