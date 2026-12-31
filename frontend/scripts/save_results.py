@@ -18,7 +18,7 @@ PREVIEW_DATE = "2025-11-12"
 PREVIEW_CLINICIANS = ("C02", "C06", "C10")
 SUMMARY_KEYS = (
     "completed_visits", "overtime_rate", "behind_45_rate", "behind_90_rate",
-    "max_overtime_risk", "default_visit_value",
+    "max_overtime_risk", "default_visit_value", "weekly",
 )
 
 # Hero field: three bands of three weeks, one row per clinician, one tile per booked slot.
@@ -78,8 +78,10 @@ appts = appts[appts["appointment_id"].isin(ids)]
 saved = {
     "summary": {key: summary[key] for key in SUMMARY_KEYS},
     "clinicians": clinicians,
+    "day": [[s["risk"], s["double_book"]] for c in days[PREVIEW_DATE]["clinicians"] for s in c["slots"]],
+
     "hashes": dict(zip(appts["appointment_id"], appts["patient_hash"])),
     "field": {"slots": n_slots, "added": n_added, "clinicians": n_rows, "days": len(days)},
 }
 write(ROOT / "app" / "lib" / "saved-results.json", json.dumps(saved, indent=2) + "\n")
-print(saved["field"], saved["summary"])
+print(saved["field"], len(saved["day"]), saved["summary"])

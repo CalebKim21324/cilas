@@ -1,109 +1,135 @@
 "use client";
 
-import { useState } from "react";
-import { clock, type Slot } from "./lib/api";
+import { type ReactNode, useState } from "react";
+import { clock, pct, type Triage } from "./lib/api";
 import saved from "./lib/saved-results.json";
 
 const hashes: Record<string, string> = saved.hashes;
 
-const REASONS = [
-  {
-    title: "Overtime has a limit",
-    body: "Predicted overtime risk stays under 10%. At most two extra patients a day, never back to back.",
-  },
-  {
-    title: "Reminders can't plan ahead",
-    body: "Reminders can't tell you which slots will open up. Cilas scores each one 48 hours out.",
-  },
-  {
-    title: "No EHR integration needed",
-    body: "A schedule export is enough. No names, dates of birth or phone numbers.",
-  },
-];
-
-/** Three answers to "why trust it?". Opening one changes the picture beside it. */
-export function Reasons({ slots }: { slots: Slot[] }) {
+/** Three answers to "why trust it?", as panels that open sideways. Each shows the product over the picture. */
+export function Reasons({ clinician, limit }: { clinician: Triage["clinicians"][number]; limit: number }) {
   const [open, setOpen] = useState(0);
-  const layer = (i: number) =>
-    `absolute inset-0 h-full w-full transition-[opacity,scale] duration-[900ms] ease-out ${open === i ? "" : "scale-[1.06] opacity-0"}`;
-  return (
-    <div className="grid items-start gap-x-20 gap-y-10 lg:grid-cols-2">
-      <div className="border-b border-line">
-        {REASONS.map((reason, i) => (
-          <div key={reason.title} className="border-t border-line">
-            <h3>
-              <button
-                type="button"
-                aria-expanded={open === i}
-                aria-controls={`reason-${i}`}
-                onClick={() => setOpen(i)}
-                className={`flex w-full items-center justify-between gap-6 py-5 text-left text-lg font-[450] tracking-[-0.03em] transition-colors duration-300 sm:text-xl ${open === i ? "" : "text-muted hover:text-ink"}`}
-              >
-                {reason.title}
-                <svg
-                  viewBox="0 0 14 14"
-                  className="h-3.5 w-3.5 shrink-0"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden
-                >
-                  <path d="M0 7h14" />
-                  <path
-                    d="M7 0v14"
-                    className={`origin-center transition-transform duration-500 ${open === i ? "scale-y-0" : ""}`}
-                  />
-                </svg>
-              </button>
-            </h3>
-            <div
-              id={`reason-${i}`}
-              inert={open !== i}
-              className={`grid transition-[grid-template-rows,opacity] duration-500 ease-out ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0"}`}
-            >
-              <div className="overflow-hidden">
-                <p className="max-w-lg pb-7 leading-relaxed text-pretty text-muted">{reason.body}</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="relative aspect-[4/3] lift overflow-hidden rounded-2xl bg-surface lg:aspect-[5/6] lg:max-h-[36rem] lg:w-full">
+  const { slots } = clinician;
+  const row = "flex items-center justify-between gap-4 border-t border-line py-2";
+
+  const panels: { title: string; body: string; image?: ReactNode; card: ReactNode }[] = [
+    {
+      title: "Overtime has a limit",
+      body: "At most two extra patients a day, never back to back.",
+      image: (
         <img
           src="/media/balance.jpg"
           alt="A therapist steadies a patient during a balance exercise"
-          className={`${layer(0)} object-cover object-[42%_0%]`}
-          aria-hidden={open !== 0}
+          className="h-full w-full object-cover object-[42%_12%]"
         />
+      ),
+      card: (
+        <>
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-muted">Predicted overtime risk</span>
+            <span className="text-xl font-[450] tracking-[-0.04em]">{pct(clinician.overtime_after)}</span>
+          </div>
+          <div className="mt-2.5 mb-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+            <div className="h-full bg-accent" style={{ width: `${(clinician.overtime_after / limit) * 100}%` }} />
+          </div>
+          <div className="mb-3 text-right text-[0.8125rem] text-muted">Limit {pct(limit, 0)}</div>
+          <div className={row}>
+            <span className="text-muted">Added today</span>
+            <span>{slots.filter((slot) => slot.double_book).length} of 2</span>
+          </div>
+        </>
+      ),
+    },
+    {
+      title: "Reminders can't plan ahead",
+      body: "Reminders can't tell you which slots will open up. Cilas scores each one 48 hours out.",
+      image: (
         <img
-          src="/media/table.jpg"
-          alt="A therapist treats a patient on a treatment table"
-          className={`${layer(1)} object-cover object-[55%_50%]`}
-          aria-hidden={open !== 1}
+          src="/media/shoulder.jpg"
+          alt="A therapist works on a patient's shoulder in a sunlit room"
+          className="h-full w-full object-cover object-[52%_40%]"
         />
-        <div className={`${layer(2)} flex flex-col justify-center p-6 sm:p-10`} aria-hidden={open !== 2}>
-          <p className="font-medium">A few rows from the export</p>
-          <table className="mt-4 w-full text-left text-sm tabular-nums">
-            <thead className="text-muted">
-              <tr>
-                <th className="py-2 font-normal">Time</th>
-                <th className="py-2 font-normal">Patient ID</th>
-                <th className="py-2 text-right font-normal">Visit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {slots.slice(0, 6).map((slot) => (
-                <tr key={slot.appointment_id} className="border-t border-line">
-                  <td className="py-2.5">{clock(slot.start_time)}</td>
-                  <td className="py-2.5">{hashes[slot.appointment_id]?.slice(0, 8)}</td>
-                  <td className="py-2.5 text-right">
-                    {slot.visit_type === "follow_up" ? "Follow-up" : "Initial eval"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      ),
+      card: (
+        <>
+          <div className="pb-2 font-medium">Two days before</div>
+          {slots.slice(0, 4).map((slot) => (
+            <div key={slot.appointment_id} className={row}>
+              <span className="w-16 text-muted">{clock(slot.start_time)}</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+                <span className="block h-full bg-accent" style={{ width: pct(slot.risk) }} />
+              </span>
+              <span className="w-8 text-right">{pct(slot.risk, 0)}</span>
+            </div>
+          ))}
+        </>
+      ),
+    },
+    {
+      title: "No EHR integration needed",
+      body: "A schedule export is enough. No names, dates of birth or phone numbers.",
+      card: (
+        <>
+          <div className="pb-2 font-medium">A few rows from the export</div>
+          {slots.slice(0, 4).map((slot) => (
+            <div key={slot.appointment_id} className={row}>
+              <span className="w-16 text-muted">{clock(slot.start_time)}</span>
+              <span className="flex-1">{hashes[slot.appointment_id]?.slice(0, 8)}</span>
+              <span className="text-muted">{slot.visit_type === "follow_up" ? "Follow-up" : "Initial eval"}</span>
+            </div>
+          ))}
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-3 md:h-[25rem] md:flex-row">
+      {panels.map(({ title, body, image, card }, i) => {
+        const active = open === i;
+        return (
+          <div
+            key={title}
+            onMouseEnter={() => matchMedia("(hover: hover) and (min-width: 768px)").matches && setOpen(i)}
+            className={`night relative min-w-0 overflow-hidden rounded-2xl transition-[flex-grow,height] duration-700 ease-[cubic-bezier(0.3,0.8,0.2,1)] md:h-auto md:basis-0 ${image ? "" : "glow"} ${active ? "h-[23rem] md:grow-[3]" : "h-20 md:grow"}`}
+          >
+            {image && (
+              <div className={`absolute inset-0 transition-opacity duration-700 ${active ? "" : "opacity-55"}`}>
+                {image}
+              </div>
+            )}
+            {image && <div className="panel-shade absolute inset-0" aria-hidden />}
+            <div
+              className={`paper lift absolute top-5 right-5 w-[17rem] max-w-[calc(100%-2.5rem)] rounded-xl p-4 text-sm tabular-nums transition duration-500 ${active ? "delay-200" : "translate-y-4 opacity-0"}`}
+              inert={!active}
+            >
+              {card}
+            </div>
+            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded={active}
+                  onClick={() => setOpen(i)}
+                  className="text-left text-lg leading-snug font-[450] tracking-[-0.03em] text-balance after:absolute after:inset-0 sm:text-xl"
+                >
+                  {title}
+                </button>
+              </h3>
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-500 ${active ? "grid-rows-[1fr] delay-150" : "grid-rows-[0fr] opacity-0"}`}
+                inert={!active}
+              >
+                <p className="overflow-hidden">
+                  <span className="block w-[26rem] max-w-full pt-1.5 leading-relaxed text-pretty text-white/85">
+                    {body}
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -1,11 +1,24 @@
 /** Parts shared by the landing page and the dashboard. */
 
 import Link from "next/link";
+import { type CSSProperties, Fragment } from "react";
 
 export const shell = "mx-auto max-w-[76rem] px-5 sm:px-8";
-export const heading = "text-[1.75rem] leading-[1.12] font-[450] tracking-[-0.04em] text-balance sm:text-4xl";
+export const heading = "text-[1.625rem] leading-[1.14] font-[450] tracking-[-0.04em] text-balance sm:text-[2rem]";
 export const textLink =
   "font-medium underline decoration-axis decoration-1 underline-offset-[6px] transition-colors hover:decoration-ink";
+
+/** A heading that comes into focus word by word as it scrolls in. */
+export function Words({ children }: { children: string }) {
+  return children.split(" ").map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && " "}
+      <span className="word inline-block" style={{ "--i": i } as CSSProperties}>
+        {word}
+      </span>
+    </Fragment>
+  ));
+}
 
 /** The one primary action. The arrow leaves and a new one arrives on hover. */
 export function DemoButton() {
@@ -28,10 +41,7 @@ export function DemoButton() {
       className="cta group inline-flex h-12 items-center gap-5 rounded-xl py-1.5 pr-1.5 pl-5 text-[0.9375rem] font-medium tracking-[-0.015em]"
     >
       Try the demo
-      <span
-        className="grid h-9 w-9 place-items-center rounded-lg bg-[var(--deep)] text-white transition-colors duration-300 group-hover:bg-[var(--brand)]"
-        aria-hidden
-      >
+      <span className="cta-tile grid h-9 w-9 place-items-center rounded-lg" aria-hidden>
         <span className="w-3.5 overflow-hidden">
           <span className="flex w-[2.375rem] -translate-x-6 gap-2.5 transition-transform duration-500 ease-[cubic-bezier(0.3,0.8,0.2,1)] group-hover:translate-x-0">
             {arrow}
@@ -62,7 +72,7 @@ export const riskTint = (risk: number) => ({
 /** Three slots, the middle one filled. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`flex items-center gap-[0.34em] font-medium tracking-[-0.045em] text-ink ${className}`}>
+    <Link href="/" className={`flex items-center gap-[0.34em] rounded-lg font-medium tracking-[-0.045em] text-ink ${className}`}>
       <svg viewBox="0 0 18 16" className="h-[0.76em] w-[0.855em]" aria-hidden>
         <path fill="currentColor" d="M0 0h4.5v16H0zM13.5 0H18v16h-4.5z" />
         <path className="fill-accent" d="M6.75 0h4.5v16h-4.5z" />
@@ -95,14 +105,13 @@ const FOOTER = [
 export function SiteFooter() {
   return (
     <footer className="night">
-      <div className={`${shell} pt-16 pb-8 sm:pt-20`}>
+      <div className={`${shell} pt-14 pb-7 sm:pt-16`}>
         <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[1.6fr_1fr_1fr]">
           <div>
             <Wordmark className="w-fit text-2xl" />
-            <p className="mt-4 mb-7 max-w-[17rem] leading-relaxed text-muted">
+            <p className="mt-4 max-w-[17rem] leading-relaxed text-muted">
               No-show forecasting for physical therapy clinics.
             </p>
-            <DemoButton />
           </div>
           {FOOTER.map(({ title, links }) => (
             <nav key={title} aria-label={title}>
@@ -119,7 +128,7 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
-        <div className="mt-16 flex flex-wrap justify-between gap-x-10 gap-y-2 border-t border-line pt-6 text-sm text-muted">
+        <div className="mt-12 flex flex-wrap justify-between gap-x-10 gap-y-2 border-t border-line pt-6 text-sm text-muted">
           <span>© 2026 Cilas</span>
           <span>Synthetic data showcase — V1 MVP</span>
         </div>

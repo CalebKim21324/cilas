@@ -28,7 +28,7 @@ export function Schedule({
   const [picked, setPicked] = useState<{ clinician: string; slot: Slot } | null>(null);
   const shown = picked && clinicians.some((c) => c.slots.includes(picked.slot)) ? picked : null;
   return (
-    <>
+    <div className="min-w-0">
       <div className="overflow-x-auto [scrollbar-width:thin]" tabIndex={0} role="region" aria-label={label}>
         <div className="relative min-w-[720px] px-0.5 pb-1 text-[0.8125rem] tabular-nums">
           <div className="pointer-events-none absolute inset-y-0 right-28 left-12 z-[1]" aria-hidden>
@@ -44,7 +44,7 @@ export function Schedule({
             ))}
           </div>
           {clinicians.map((c) => (
-            <div key={c.clinician_id} className="flex items-start border-t border-line py-3.5">
+            <div key={c.clinician_id} className="flex items-start border-t border-line py-2.5">
               <div className="w-12 pt-2.5 font-medium">{c.clinician_id}</div>
               <ul className="relative h-[68px] flex-1">
                 {c.slots.map((slot) => {
@@ -91,7 +91,7 @@ export function Schedule({
           ))}
         </div>
       </div>
-      <p className="mt-4 min-h-6 text-sm" aria-live="polite">
+      <p className="mt-2 min-h-6 text-sm" aria-live="polite">
         {shown ? (
           <>
             <span className="font-medium">
@@ -104,40 +104,44 @@ export function Schedule({
           <span className="text-muted">{hint}</span>
         )}
       </p>
-    </>
+    </div>
   );
 }
 
-/** Two-way switch with a sliding thumb. */
+/** Segmented control with a sliding thumb. */
 export function Switch({
+  label,
   options,
-  second,
+  chosen,
   onChange,
 }: {
-  options: [string, string];
-  second: boolean;
-  onChange: (second: boolean) => void;
+  label: string;
+  options: string[];
+  chosen: number;
+  onChange: (index: number) => void;
 }) {
   return (
-    <div className="relative inline-grid grid-cols-2 rounded-[10px] bg-ink/8 p-1 text-sm">
+    <div
+      role="group"
+      aria-label={label}
+      className="relative inline-grid auto-cols-fr grid-flow-col rounded-[10px] bg-ink/8 p-1 text-sm"
+    >
       <span
-        className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-[7px] bg-ink transition-transform duration-500 ease-out ${second ? "translate-x-full" : ""}`}
+        className="absolute inset-y-1 left-1 rounded-[7px] bg-ink transition-transform duration-500 ease-out"
+        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${chosen * 100}%)` }}
         aria-hidden
       />
-      {options.map((label, i) => {
-        const active = second === (i === 1);
-        return (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(i === 1)}
-            className={`relative rounded-[7px] px-4 py-2 font-medium whitespace-nowrap transition-colors duration-500 ${active ? "text-page" : "text-muted hover:text-ink"}`}
-          >
-            {label}
-          </button>
-        );
-      })}
+      {options.map((option, i) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={chosen === i}
+          onClick={() => onChange(i)}
+          className={`relative rounded-[7px] px-3.5 py-1.5 font-medium whitespace-nowrap transition-colors duration-500 ${chosen === i ? "text-page" : "text-muted hover:text-ink"}`}
+        >
+          {option}
+        </button>
+      ))}
     </div>
   );
 }

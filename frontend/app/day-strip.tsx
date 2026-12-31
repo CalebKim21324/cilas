@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { pct, type Triage, usd } from "./lib/api";
 import { Schedule, SWEEP_MS, Switch } from "./schedule";
 import { useSeen, useTween } from "./tween";
@@ -25,20 +25,20 @@ function Meter({
   return (
     <div>
       <div className="text-sm text-muted">{label}</div>
-      <div className="mt-1.5 flex items-baseline gap-3">
-        <span className="text-3xl font-[450] tracking-[-0.045em] tabular-nums sm:text-4xl">{value}</span>
+      <div className="mt-0.5 flex items-baseline gap-2.5">
+        <span className="text-2xl font-[450] tracking-[-0.045em] tabular-nums sm:text-[1.75rem]">{value}</span>
         <span
-          className={`text-sm font-medium text-accent tabular-nums transition duration-500 ${on ? "delay-[1300ms]" : "translate-y-1.5 opacity-0"}`}
+          className={`text-sm font-medium whitespace-nowrap text-accent tabular-nums transition duration-500 ${on ? "delay-[1300ms]" : "translate-y-1.5 opacity-0"}`}
           aria-hidden={!on}
         >
           {gain}
         </span>
       </div>
-      <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
+      <div className="relative mt-2.5 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
         <span className="absolute inset-0 origin-left bg-accent" style={{ transform: `scaleX(${fill})` }} />
         <span className="absolute inset-0 origin-left bg-ink" style={{ transform: `scaleX(${base})` }} />
       </div>
-      <div className="mt-2 text-[0.8125rem] text-muted">{of}</div>
+      <div className="mt-1.5 text-[0.8125rem] text-muted">{of}</div>
     </div>
   );
 }
@@ -52,7 +52,9 @@ export function DayStrip({
   showRate,
   visitValue,
   limit,
+  children,
 }: {
+  children: ReactNode;
   clinicians: Triage["clinicians"];
   showRate: number;
   visitValue: number;
@@ -79,51 +81,54 @@ export function DayStrip({
   const risk = useTween(on ? riskAfter : riskBefore, on ? SWEEP_MS : 500);
 
   return (
-    <div ref={panel} className="night glow relative overflow-hidden rounded-2xl p-5 sm:p-9">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <span>
-          <span className="font-medium">Wednesday, November 12</span>
-          <span className="block text-sm whitespace-nowrap text-muted sm:ml-3 sm:inline">Synthetic data</span>
-        </span>
-        <Switch options={["Without Cilas", "With Cilas"]} second={on} onChange={choose} />
-      </div>
-
-      <div className="mt-9 grid gap-x-12 gap-y-8 sm:grid-cols-3">
-        <Meter
-          label="Expected visits"
-          value={visits.toFixed(1)}
-          gain={`+${gain.toFixed(1)}`}
-          of={`${slots.length} booked`}
-          fill={visits / slots.length}
-          base={before / slots.length}
-          on={on}
-        />
-        <Meter
-          label="Expected revenue"
-          value={usd(visits * visitValue)}
-          gain={`+${usd(gain * visitValue)}`}
-          of={`At ${usd(visitValue)} per visit, before costs`}
-          fill={visits / slots.length}
-          base={before / slots.length}
-          on={on}
-        />
-        <Meter
-          label="Highest overtime risk"
-          value={pct(risk)}
-          gain="Within limit"
-          of={`Limit ${pct(limit, 0)}`}
-          fill={risk / limit}
-          base={riskBefore / limit}
-          on={on}
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        {children}
+        <Switch
+          label="Compare the day"
+          options={["Without Cilas", "With Cilas"]}
+          chosen={on ? 1 : 0}
+          onChange={(i) => choose(i === 1)}
         />
       </div>
-
-      <div className="mt-10">
+      <div
+        ref={panel}
+        className="night glow relative mt-7 grid gap-x-10 gap-y-7 overflow-hidden rounded-2xl p-5 sm:p-7 lg:grid-cols-[13rem_minmax(0,1fr)]"
+      >
+        <div className="grid grid-cols-2 content-between max-sm:[&>:last-child]:col-span-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-1 lg:border-r lg:border-line lg:pr-8">
+          <Meter
+            label="Expected visits"
+            value={visits.toFixed(1)}
+            gain={`+${gain.toFixed(1)}`}
+            of={`${slots.length} booked`}
+            fill={visits / slots.length}
+            base={before / slots.length}
+            on={on}
+          />
+          <Meter
+            label="Expected revenue"
+            value={usd(visits * visitValue)}
+            gain={`+${usd(gain * visitValue)}`}
+            of={`At ${usd(visitValue)} a visit, before costs`}
+            fill={visits / slots.length}
+            base={before / slots.length}
+            on={on}
+          />
+          <Meter
+            label="Highest overtime risk"
+            value={pct(risk)}
+            gain="Within limit"
+            of={`Limit ${pct(limit, 0)}`}
+            fill={risk / limit}
+            base={riskBefore / limit}
+            on={on}
+          />
+        </div>
         <Schedule
           clinicians={clinicians}
           on={on}
           label="Example schedule for three clinicians"
-          hint="Brighter means likelier to fall through. Pick any appointment."
+          hint="Wednesday, November 12. Synthetic data. Brighter means likelier to fall through."
         />
       </div>
     </div>

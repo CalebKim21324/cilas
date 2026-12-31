@@ -28,7 +28,7 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
 const field =
   "h-10 rounded-[10px] border border-line bg-page px-3 text-sm text-ink tabular-nums transition-colors hover:border-axis";
 const title = "text-xl font-[450] tracking-[-0.035em] sm:text-2xl";
-const card = "lift rounded-2xl bg-page p-5 sm:p-8";
+const card = "lift rounded-2xl bg-page p-5 sm:p-7";
 
 function WeekTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: Week }[] }) {
   const week = payload?.[0]?.payload;
@@ -52,7 +52,7 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
         Weeks start Monday.
         {partial.map((w) => ` The week of ${day(w.week_start)} has only ${w.clinic_days} clinic days.`)}
       </p>
-      <div className="mt-8 h-72">
+      <div className="mt-6 h-60">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={weekly} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
@@ -106,7 +106,7 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
   );
 }
 
-function TriageTable({ triage }: { triage: Triage }) {
+function TriageTable({ clinicians }: { clinicians: Triage["clinicians"] }) {
   const head = "pb-3 pr-4 align-bottom font-normal sm:pr-6 sm:whitespace-nowrap";
   return (
     <div
@@ -127,7 +127,7 @@ function TriageTable({ triage }: { triage: Triage }) {
             <th className="pb-3 text-right align-bottom font-normal">After</th>
           </tr>
         </thead>
-        {triage.clinicians.map((c) => (
+        {clinicians.map((c) => (
           <tbody key={c.clinician_id} className="border-t border-line">
             {c.slots.map((slot, i) => {
               const edge = `${i === 0 ? "pt-4" : "pt-1"} ${i === c.slots.length - 1 ? "pb-4" : "pb-1"}`;
@@ -191,6 +191,7 @@ export default function Dashboard() {
   const [triage, setTriage] = useState<Triage | null>(null);
   const [triageError, setTriageError] = useState("");
   const [asList, setAsList] = useState(false);
+  const [place, setPlace] = useState("L1");
 
   useEffect(() => {
     const request = new AbortController();
@@ -218,6 +219,8 @@ export default function Dashboard() {
     return () => request.abort();
   }, [date]);
 
+  const places = [...new Set(triage?.clinicians.map((c) => c.location_id))].sort();
+  const shown = triage?.clinicians.filter((c) => !place || c.location_id === place) ?? [];
   const value = Number(visitValue);
   const validValue = visitValue.trim() !== "" && Number.isFinite(value) && value >= 0;
   const revenue = useTween(summary && validValue ? summary.completed_visits * value : 0, 900);
@@ -255,7 +258,7 @@ export default function Dashboard() {
     <>
       <main>
         <div className="night glow">
-          <div className={`${shell} pt-32 pb-24 sm:pt-40 sm:pb-32`}>
+          <div className={`${shell} pt-28 pb-20 sm:pt-32 sm:pb-24`}>
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
               <div>
                 <h1 className={heading}>Two months with Cilas</h1>
@@ -269,11 +272,11 @@ export default function Dashboard() {
               <SyntheticBadge>Synthetic data</SyntheticBadge>
             </div>
             {summary && (
-              <div className="flex flex-wrap items-end justify-between mt-14 gap-x-12 gap-y-8 sm:mt-20">
+              <div className="flex flex-wrap items-end justify-between mt-8 gap-x-12 gap-y-8 sm:mt-10">
                 <div>
                   <div className="text-muted">Gross recovered revenue</div>
                   <div
-                    className="mt-2 text-[clamp(3.25rem,7vw,5.5rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums"
+                    className="mt-2 text-[clamp(2.75rem,5vw,4rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums"
                     aria-live="polite"
                   >
                     {validValue ? (
@@ -308,7 +311,7 @@ export default function Dashboard() {
         </div>
 
         <div className="bg-surface pb-20 sm:pb-28">
-          <div className={`${shell} relative -top-12 -mb-12 space-y-5 sm:-top-16 sm:-mb-16`}>
+          <div className={`${shell} relative -top-12 -mb-12 space-y-4`}>
             {summaryError && (
               <p role="alert" className={card}>
                 {summaryError}
@@ -352,8 +355,6 @@ export default function Dashboard() {
                   </p>
                 </section>
 
-                <WeeklyChart weekly={summary.weekly} />
-
                 <section className={card}>
                   <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
                     <div>
@@ -361,7 +362,18 @@ export default function Dashboard() {
                       <p className="mt-2 text-muted">Risk as predicted 48 hours ahead.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <Switch options={["Schedule", "List"]} second={asList} onChange={setAsList} />
+                      <Switch
+                        label="Location"
+                        options={["All", ...places]}
+                        chosen={places.indexOf(place) + 1}
+                        onChange={(i) => setPlace(places[i - 1] ?? "")}
+                      />
+                      <Switch
+                        label="View"
+                        options={["Schedule", "List"]}
+                        chosen={asList ? 1 : 0}
+                        onChange={(i) => setAsList(i === 1)}
+                      />
                       <div className="flex items-center gap-1.5">
                         {step(-1, "Previous day", "M8.5 3l-4 4 4 4")}
                         <input
@@ -380,12 +392,12 @@ export default function Dashboard() {
                   {triage && (
                     <div className={`transition-opacity duration-300 ${triage.date === date ? "" : "opacity-40"}`}>
                       {asList ? (
-                        <TriageTable triage={triage} />
+                        <TriageTable clinicians={shown} />
                       ) : (
                         <div className="mt-8">
                           <Schedule
-                            key={triage.date}
-                            clinicians={triage.clinicians}
+                            key={triage.date + place}
+                            clinicians={shown}
                             label="Daily schedule"
                             hint="Darker means likelier to fall through. Blue adds a second patient. Pick any appointment."
                           />
@@ -401,6 +413,7 @@ export default function Dashboard() {
                   {!date && <p className="mt-8 text-muted">Choose a date.</p>}
                   {date && !triage && !triageError && <p className="mt-8 text-muted">Loading…</p>}
                 </section>
+                <WeeklyChart weekly={summary.weekly} />
               </>
             )}
           </div>

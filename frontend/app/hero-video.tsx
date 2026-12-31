@@ -39,7 +39,7 @@ export function HeroVideo() {
         type="button"
         onClick={toggle}
         aria-label={playing ? "Pause background video" : "Play background video"}
-        className="absolute top-20 right-4 z-[1] grid h-11 w-11 place-items-center rounded-full bg-page/60 text-ink transition-colors hover:bg-page sm:top-auto sm:right-8 sm:bottom-24"
+        className="absolute top-20 right-4 z-[1] grid h-10 w-10 place-items-center rounded-full bg-page/60 text-ink transition-colors hover:bg-page sm:right-8"
       >
         <svg viewBox="0 0 12 12" className="h-3 w-3" fill="currentColor" aria-hidden>
           {playing ? <path d="M1.5 1h3v10h-3zM7.5 1h3v10h-3z" /> : <path d="M2.5 1l8 5-8 5z" />}

@@ -5,9 +5,17 @@ export type Results = {
   live: boolean;
   summary: Pick<
     Summary,
-    "completed_visits" | "overtime_rate" | "behind_45_rate" | "behind_90_rate" | "max_overtime_risk" | "default_visit_value"
+    | "completed_visits"
+    | "overtime_rate"
+    | "behind_45_rate"
+    | "behind_90_rate"
+    | "max_overtime_risk"
+    | "default_visit_value"
+    | "weekly"
   >;
   clinicians: Triage["clinicians"];
+  /** Every appointment that day, all clinics: its risk, and whether a second patient was suggested. */
+  day: { risk: number; added: boolean }[];
 };
 
 export const PREVIEW_DATE = "2025-11-12";
@@ -30,8 +38,10 @@ export async function loadResults(): Promise<Results> {
     ]);
     const ids = saved.clinicians.map((c) => c.clinician_id);
     const clinicians = triage.clinicians.filter((c) => ids.includes(c.clinician_id));
-    return { live: true, summary, clinicians };
+    const day = triage.clinicians.flatMap((c) => c.slots.map((s) => ({ risk: s.risk, added: s.double_book })));
+    return { live: true, summary, clinicians, day };
   } catch {
-    return { live: false, summary: saved.summary, clinicians: saved.clinicians };
+    const day = saved.day.map(([risk, added]) => ({ risk: Number(risk), added: Boolean(added) }));
+    return { live: false, summary: saved.summary, clinicians: saved.clinicians, day };
   }
 }
