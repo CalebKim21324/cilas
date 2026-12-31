@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   title: "Cilas | No-show forecasting for physical therapy",
   description:
-    "A working prototype that forecasts no-shows at physical therapy clinics, and shows who to call, which slots to fill and when to double-book. Synthetic data only.",
+    "A working MVP that forecasts no-shows at physical therapy clinics, and shows who to call, which slots to fill and when to double-book. Synthetic data only.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

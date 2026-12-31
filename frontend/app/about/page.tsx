@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pct } from "../lib/api";
 import saved from "../lib/saved-results.json";
-import { DemoButton, heading, shell, SiteFooter, Words } from "../ui";
+import { CONTACT, DemoButton, heading, shell, SiteFooter, Words } from "../ui";
 
 export const metadata: Metadata = {
   title: "About | Cilas",
@@ -45,10 +45,10 @@ const STATUS = [
   },
 ];
 
-const PROFILES = [
-  { href: "https://kimcaleb.com", label: "Portfolio", where: "kimcaleb.com" },
-  { href: "https://www.linkedin.com/in/caleb-kim04/", label: "LinkedIn", where: "caleb-kim04" },
-  { href: "https://github.com/CalebKim21324", label: "GitHub", where: "CalebKim21324" },
+const LINKS = [
+  { href: "https://github.com/CalebKim21324/cilas", label: "GitHub", note: "Read the code" },
+  { href: "https://kimcaleb.com", label: "Portfolio", note: "See other projects" },
+  { href: CONTACT, label: "LinkedIn", note: "Get in touch" },
 ];
 
 const tile = "flex flex-col rounded-2xl p-5 sm:p-7";
@@ -67,8 +67,7 @@ export default function About() {
               <span className="block">They can plan for them.</span>
             </h1>
             <p className="max-w-sm text-base leading-relaxed text-pretty text-muted lg:pb-1.5">
-              Cilas is a working prototype that shows physical therapy clinics who to call, two days before a likely
-              no-show.
+              Cilas is a working MVP that shows physical therapy clinics who to call, two days before a likely no-show.
             </p>
           </div>
           <div className="mt-10 grid h-[17rem] grid-rows-1 grid-cols-[1fr_2.1fr] gap-3 sm:h-[24rem] sm:gap-4 lg:h-[min(27rem,48svh)]">
@@ -206,44 +205,41 @@ export default function About() {
         </section>
 
         <section className="tint">
-          <div className={`${shell} grid items-start gap-x-14 gap-y-7 py-16 sm:py-20 md:grid-cols-[11rem_1fr]`}>
-            <div className="portrait lift aspect-[4/5] w-36 md:w-44 overflow-clip rounded-2xl">
-              <img src="/media/caleb.jpg" alt="Caleb Kim" className="h-full w-full object-cover object-top" />
-            </div>
+          <div className={`${shell} grid gap-x-20 gap-y-9 py-16 sm:py-20 lg:grid-cols-2`}>
             <div>
               <h2 className={heading}>
-                <Words>Built by Caleb Kim</Words>
+                <Words>How it was made</Words>
               </h2>
-              <p className="mt-2 text-muted">Founder &amp; Engineer</p>
-              <p className="mt-4 max-w-lg leading-relaxed text-pretty">
-                Caleb directed the product, its limits and its design. AI tools wrote most of the code and copy.
+              <p className="mt-4 max-w-md text-base leading-relaxed text-pretty">
+                Cilas is an independent project. One developer directed the product, its limits and its design. AI tools
+                wrote most of the code and copy.
               </p>
-              <ul className="mt-7 max-w-lg border-b border-line">
-                {PROFILES.map(({ href, label, where }) => (
-                  <li key={href} className="border-t border-line">
-                    <a href={href} className="group flex items-center gap-4 py-3.5">
-                      <span className="font-medium">{label}</span>
-                      <span className="ml-auto text-sm text-muted transition-colors group-hover:text-ink">{where}</span>
-                      <svg
-                        viewBox="0 0 14 14"
-                        className="h-3 w-3 text-muted transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden
-                      >
-                        <path d="M3 11l8-8M4.5 3H11v6.5" />
-                      </svg>
-                    </a>
-                  </li>
-                ))}
-              </ul>
               <div className="mt-8">
                 <DemoButton />
               </div>
             </div>
+            <ul className="self-start border-b border-line">
+              {LINKS.map(({ href, label, note }) => (
+                <li key={href} className="border-t border-line">
+                  <a href={href} className="group flex items-center gap-4 py-4">
+                    <span className="font-medium">{label}</span>
+                    <span className="ml-auto text-sm text-muted transition-colors group-hover:text-ink">{note}</span>
+                    <svg
+                      viewBox="0 0 14 14"
+                      className="h-3 w-3 text-muted transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M3 11l8-8M4.5 3H11v6.5" />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>

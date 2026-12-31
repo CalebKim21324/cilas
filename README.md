@@ -8,7 +8,7 @@ Cilas forecasts no-shows at physical therapy clinics two days ahead. It shows th
 
 [![Cilas](docs/cover.png)](https://cilas.vercel.app)
 
-> A working prototype and portfolio project. Everything here runs on computer-generated schedules. No clinic has used it, and it holds no patient data.
+> A working MVP and portfolio project. Everything here runs on computer-generated schedules. No clinic has used it, and it holds no patient data.
 
 ## How it works
 

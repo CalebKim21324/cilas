@@ -321,7 +321,7 @@ export default function Landing() {
                 href={CONTACT}
                 className="font-medium text-ink underline decoration-axis underline-offset-4 transition-colors hover:decoration-ink"
               >
-                Talk to Caleb
+                Get in touch
               </a>
             </p>
           </div>

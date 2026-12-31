@@ -273,16 +273,6 @@ body {
   block-size: auto;
 }
 
-/* Team portrait: one tint, fading into the caption. */
-.portrait {
-  --tint: color-mix(in srgb, var(--brand) 24%, white);
-  background: var(--tint);
-}
-.portrait img {
-  filter: grayscale(1) contrast(1.08) brightness(1.12);
-  mix-blend-mode: multiply;
-}
-
 /* The added patients, as a stencil so they take the accent colour. */
 .field-added {
   background: var(--accent);
