@@ -8,15 +8,17 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "duckdb",
+    "fastapi",
     "lightgbm",
     "numpy",
     "pandas",
     "scikit-learn",
     "scipy",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["httpx", "pytest"]
 
 [tool.setuptools]
 packages = ["cilas"]

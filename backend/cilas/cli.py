@@ -7,7 +7,6 @@ import pandas as pd
 
 from . import backtest, config, features, model, schema, synth
 
-DB = config.DATA_DIR / "cilas.duckdb"
 SLOT_COLUMNS = [
     "appointment_id", "date", "start_at", "clinician_id", "location_id",
     "visit_type", "risk", "double_book",
@@ -34,7 +33,7 @@ def run():
     appts.to_csv(csv, index=False)
     truth.to_csv(config.DATA_DIR / "truth_eval_only.csv", index=False)
     tables = pipeline(schema.load_csv(csv), truth)
-    with duckdb.connect(str(DB)) as con:
+    with duckdb.connect(str(config.DB_PATH)) as con:
         for name, frame in tables.items():
             con.register("frame", frame)
             con.execute(f"CREATE OR REPLACE TABLE {name} AS SELECT * FROM frame")
@@ -69,9 +68,9 @@ def print_summary(s, calibration):
 
 
 def report(date):
-    if not DB.exists():
+    if not config.DB_PATH.exists():
         raise SystemExit("No results yet. Run: python -m cilas.cli run")
-    with duckdb.connect(str(DB), read_only=True) as con:
+    with duckdb.connect(str(config.DB_PATH), read_only=True) as con:
         summary = con.execute("SELECT * FROM summary").df().iloc[0]
         calibration = con.execute("SELECT * FROM calibration ORDER BY decile").df()
         days = con.execute(
