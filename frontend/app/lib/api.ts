@@ -16,6 +16,14 @@ export type Summary = {
   overtime_predicted: number;
   behind_45_rate: number;
   behind_90_rate: number;
+  /** Share of every clinician-day, double-booked or not. */
+  behind_45_all_days: number;
+  miss_rate: number;
+  calls: number;
+  calls_missed: number;
+  calls_share_of_misses: number;
+  call_risk: number;
+  double_book_risk: number;
   brier_model: number;
   brier_base_rate: number;
   max_overtime_risk: number;

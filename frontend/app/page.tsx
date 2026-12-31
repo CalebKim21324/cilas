@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { DayStrip } from "./day-strip";
+import { CallList } from "./call-list";
 import { HeroVideo } from "./hero-video";
 import { pct, usd } from "./lib/api";
 
@@ -10,12 +10,14 @@ import { Faq } from "./faq";
 import { Calculator } from "./calculator";
 import { Skyline } from "./skyline";
 import { Story } from "./story";
+import { Tradeoff } from "./tradeoff";
 import { CountUp } from "./tween";
 import { CONTACT, DemoButton, heading, QuietButton, shell, SiteFooter, SyntheticBadge, Words } from "./ui";
 
 const count = (n: number) => n.toLocaleString("en-US");
 const band = `${shell} py-16 sm:py-20`;
 const tile = "overflow-clip rounded-2xl p-5 sm:p-6";
+const CLINICS = 3;
 const big = "mt-1 text-3xl font-[450] tracking-[-0.045em] tabular-nums";
 
 /** The whole backtest as a picture. Drawn from the results by scripts/save_results.py. */
@@ -27,7 +29,7 @@ function Field() {
       <div
         className="stage flex-1"
         role="img"
-        aria-label={`${count(slots)} booked slots drawn as tiles, with ${count(added)} suggested second patients highlighted`}
+        aria-label={`${count(slots)} booked slots drawn as tiles, with ${count(added)} suggested double-books highlighted`}
       >
         <div className="plane relative h-full min-h-44 overflow-clip">
           <img src="/field-booked.svg" alt="" className={image} />
@@ -40,37 +42,10 @@ function Field() {
         </span>
         <span className="flex items-center gap-2.5">
           <span className="h-2.5 w-2.5 rounded-[2px] bg-accent" aria-hidden />
-          {count(added)} second patients suggested
+          {count(added)} double-books suggested
         </span>
       </figcaption>
     </figure>
-  );
-}
-
-/** Recovered revenue adding up, week by week. */
-function Growth({ weekly, value }: { weekly: typeof saved.summary.weekly; value: number }) {
-  let sum = 0;
-  const totals = [0, ...weekly.map((week) => (sum += week.recovered_visits))];
-  const line = totals
-    .map((total, i) => `${i ? "L" : "M"}${(i / weekly.length) * 1000} ${100 - (total / sum) * 100}`)
-    .join("");
-  return (
-    <>
-      <div className="text-sm text-muted">Gross recovered revenue</div>
-      <div className="mt-1 text-[clamp(2.75rem,4.6vw,3.75rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums">
-        <CountUp value={sum * value} format="usd" />
-      </div>
-      <p className="mt-2.5 text-sm text-muted">At {usd(value)} a visit, before costs</p>
-      <svg
-        viewBox="0 0 1000 100"
-        preserveAspectRatio="none"
-        className="fill-in absolute inset-x-0 bottom-0 h-[52%] w-full"
-        aria-hidden
-      >
-        <path d={`${line}L1000 100L0 100Z`} className="fill-white/14" />
-        <path d={line} className="fill-none stroke-white" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      </svg>
-    </>
   );
 }
 
@@ -90,7 +65,8 @@ function Rate({ label, value }: { label: string; value: number }) {
 
 export default function Landing() {
   const { summary, clinicians } = saved;
-  const day = saved.day.map(([risk, added]) => ({ risk: Number(risk), added: Boolean(added) }));
+  const day = saved.day.map(([risk]) => ({ risk: Number(risk) }));
+  const callsPerDay = summary.calls / saved.field.days / CLINICS;
   const example = clinicians.find((c) => c.clinician_id === "C06") ?? clinicians[0];
   const busiest = Math.max(...summary.weekly.map((week) => week.recovered_visits));
   const oneIn = Math.round(1 / summary.overtime_rate);
@@ -109,11 +85,11 @@ export default function Landing() {
                 className="settle mt-3 text-[clamp(2.125rem,3.7vw,3.25rem)] leading-[1.05] font-[450] tracking-[-0.05em]"
                 style={wait(120)}
               >
-                <span className="block text-balance">Fill the holes in your schedule. </span>
-                <span className="block text-balance">Without burning out your clinicians.</span>
+                <span className="block text-balance">See likely no-shows coming. </span>
+                <span className="block text-balance">Call first. Double-book last.</span>
               </h1>
               <p className="settle mt-4 max-w-[27rem] text-base leading-relaxed text-pretty" style={wait(240)}>
-                Cilas predicts likely no-shows two days ahead, and shows where a second booking is safe.
+                Cilas forecasts no-shows two days ahead, so your front desk knows who to call and which slots to fill.
               </p>
               <div className="settle mt-6 flex flex-wrap items-center gap-3" style={wait(360)}>
                 <DemoButton />
@@ -128,15 +104,17 @@ export default function Landing() {
               <span className="block text-muted">Two-month backtest, synthetic data</span>
               <span className="mt-3 grid grid-cols-2 gap-4">
                 <span>
-                  <span className="block text-2xl font-[450] tracking-[-0.045em]">
-                    {count(summary.completed_visits)}
-                  </span>
-                  extra patients seen
+                  <span className="block text-2xl font-[450] tracking-[-0.045em]">{Math.round(callsPerDay)} calls</span>
+                  a day, per clinic
                 </span>
                 <span>
-                  <span className="block text-2xl font-[450] tracking-[-0.045em]">{pct(summary.overtime_rate)}</span>
-                  of double-booked days ran over
+                  <span className="block text-2xl font-[450] tracking-[-0.045em]">{pct(summary.calls_missed, 0)}</span>
+                  of them would have missed
                 </span>
+              </span>
+              <span className="mt-4 block border-t border-line pt-3 text-muted">
+                With double-booking, {pct(summary.behind_45_all_days, 0)} of therapist days still ran 45+ minutes
+                behind.
               </span>
             </a>
           </div>
@@ -148,7 +126,7 @@ export default function Landing() {
               <Words>A no-show is time you can&apos;t get back.</Words>
             </h2>
             <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-pretty text-muted">
-              Leave the gap, or double-book and hope? Cilas replaces the guess with a forecast.
+              Two days ahead, there's still time to call, or to fill the slot. Cilas shows where to start.
             </p>
           </div>
           <div className="mt-10 h-52 sm:-mt-16 sm:h-72">
@@ -156,33 +134,31 @@ export default function Landing() {
           </div>
           <div className="border-t border-line">
             <p className={`${shell} flex flex-wrap justify-between gap-x-8 gap-y-1 py-4 text-sm text-muted`}>
-              <span>{day.length} appointments, one synthetic Wednesday. Taller means likelier to fall through.</span>
+              <span>{day.length} appointments, one synthetic Friday. Taller means likelier to fall through.</span>
               <span className="flex items-center gap-2.5">
                 <span className="h-2.5 w-2.5 rounded-[2px] bg-accent" aria-hidden />
-                Second patient suggested
+                Call first
               </span>
             </p>
           </div>
         </section>
 
         <section id="how-it-works" className="bg-surface">
-          <Story clinician={example} limit={summary.max_overtime_risk} />
+          <Story clinician={example} />
         </section>
 
-        <section className={band}>
-          <DayStrip
-            clinicians={clinicians}
-            showRate={summary.completed_visits / saved.field.added}
-            visitValue={summary.default_visit_value}
-            limit={summary.max_overtime_risk}
-          >
-            <div>
-              <h2 className={heading}>
-                <Words>Same day. More patients seen.</Words>
-              </h2>
-              <p className="mt-2 text-muted">Three therapists, one Wednesday. Watch what Cilas adds.</p>
-            </div>
-          </DayStrip>
+        <section id="list" className={band}>
+          <div className="mb-7 grid items-end gap-x-16 gap-y-3 md:grid-cols-2">
+            <h2 className={heading}>
+              <Words>One short list, two days early</Words>
+            </h2>
+            <p className="max-w-md leading-relaxed text-pretty text-muted md:justify-self-end">
+              This is one clinic&apos;s list. Log an answer and see what to do next.
+            </p>
+          </div>
+          <div className="night glow rounded-2xl p-5 sm:p-7">
+            <CallList clinicians={clinicians} />
+          </div>
         </section>
 
         <section id="both" className="bg-surface">
@@ -191,9 +167,25 @@ export default function Landing() {
               <Words>What if both patients show up?</Words>
             </h2>
             <p className="mx-auto mt-3 mb-6 max-w-lg leading-relaxed text-balance text-muted">
-              The therapist runs late, then catches up at the next gap or no-show. Tap anyone to try it.
+              It's why double-booking comes last. The therapist runs late until the next gap or no-show. Tap anyone to
+              try it.
             </p>
             <PlayDay clinician={example} />
+          </div>
+        </section>
+
+        <section id="why" className={band}>
+          <div className="grid items-center gap-x-20 gap-y-9 lg:grid-cols-[1fr_1.25fr]">
+            <div>
+              <h2 className={heading}>
+                <Words>We tested double-booking more. It cost too much.</Words>
+              </h2>
+              <p className="mt-4 max-w-md leading-relaxed text-pretty text-muted">
+                Our first version double-booked from 20% risk. It saw more patients, but left therapists behind on most
+                days. So we raised the bar to {pct(summary.double_book_risk, 0)}, and put calls first.
+              </p>
+            </div>
+            <Tradeoff />
           </div>
         </section>
 
@@ -201,7 +193,7 @@ export default function Landing() {
           <div className={band}>
             <div className="mb-8 grid items-end gap-x-16 gap-y-3 md:grid-cols-2">
               <h2 className={heading}>
-                <Words>Fuller days, with limits.</Words>
+                <Words>Every double-book has a limit.</Words>
               </h2>
               <p className="max-w-md leading-relaxed text-pretty text-muted md:justify-self-end">
                 If the predicted overtime risk is too high, Cilas won&apos;t suggest the booking.
@@ -220,12 +212,35 @@ export default function Landing() {
               <SyntheticBadge>Synthetic data backtest</SyntheticBadge>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-              <div className={`brand relative ${tile} min-h-60 sm:col-span-2 lg:col-span-5`}>
-                <Growth weekly={summary.weekly} value={summary.default_visit_value} />
+              <div className={`brand ${tile} flex flex-col justify-between gap-7 sm:col-span-2 lg:col-span-5`}>
+                <div>
+                  <div className="text-sm text-muted">Patients on the call list who would have missed</div>
+                  <div className="mt-1 text-[clamp(2.75rem,4.6vw,3.75rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums">
+                    <CountUp value={summary.calls_missed} format="pct" />
+                  </div>
+                </div>
+                <div className="grid gap-2.5 text-sm tabular-nums">
+                  {[
+                    { label: "Call list", rate: summary.calls_missed },
+                    { label: "Everyone", rate: summary.miss_rate },
+                  ].map(({ label, rate }) => (
+                    <div key={label} className="flex items-center gap-3">
+                      <span className="w-16 text-muted">{label}</span>
+                      <span className="h-2 flex-1 rounded-full bg-white/20" aria-hidden>
+                        <span className="fill-in block h-full rounded-full bg-white" style={{ width: pct(rate * 2) }} />
+                      </span>
+                      <span className="w-12 text-right">{pct(rate)}</span>
+                    </div>
+                  ))}
+                  <p className="mt-1 text-muted">
+                    {count(summary.calls)} calls would have reached {pct(summary.calls_share_of_misses, 0)} of all
+                    misses.
+                  </p>
+                </div>
               </div>
               <div className={`paper ${tile} flex flex-col justify-between gap-6 lg:col-span-4`}>
                 <div>
-                  <div className="text-sm text-muted">Recovered visits</div>
+                  <div className="text-sm text-muted">Extra patients, from double-booking alone</div>
                   <div className={big}>
                     <CountUp value={summary.completed_visits} format="count" />
                   </div>
@@ -242,7 +257,10 @@ export default function Landing() {
                       />
                     ))}
                   </div>
-                  <p className="mt-2.5 text-sm text-muted">Extra patients seen, week by week</p>
+                  <p className="mt-2.5 text-sm text-muted">
+                    Week by week. {usd(summary.completed_visits * summary.default_visit_value)} at{" "}
+                    {usd(summary.default_visit_value)} a visit, before costs.
+                  </p>
                 </div>
               </div>
               <div className={`paper ${tile} flex flex-col justify-between gap-6 lg:col-span-3`}>
@@ -266,11 +284,11 @@ export default function Landing() {
                 <Field />
               </div>
               <div className={`tint ${tile} flex flex-col justify-between gap-5 sm:col-span-2 lg:col-span-4`}>
-                <h3 className="text-lg font-[450] tracking-[-0.03em]">Shorter delays are common.</h3>
-                <Rate label="Ever 45+ min behind" value={summary.behind_45_rate} />
-                <Rate label="Ever 90+ min behind" value={summary.behind_90_rate} />
+                <h3 className="text-lg font-[450] tracking-[-0.03em]">Some days still ran behind.</h3>
+                <Rate label="45+ min behind, all days" value={summary.behind_45_all_days} />
+                <Rate label="On double-booked days" value={summary.behind_45_rate} />
                 <p className="text-[0.8125rem] leading-relaxed text-muted">
-                  Share of double-booked days. Real clinics will differ.
+                  Share of therapist days, at some point in the day. Real clinics will differ.
                 </p>
               </div>
             </div>
@@ -284,14 +302,14 @@ export default function Landing() {
         </section>
 
         <section id="questions" className={band}>
-          <Faq model={summary.brier_model} average={summary.brier_base_rate} />
+          <Faq />
         </section>
 
         <section className="tint relative overflow-clip">
           <div className="field-ghost absolute inset-0" aria-hidden />
           <div className={`${shell} relative py-20 text-center sm:py-24`}>
             <h2 className={heading}>
-              <Words>Which slots could you fill?</Words>
+              <Words>Who would you call first?</Words>
             </h2>
             <p className="mx-auto mt-3 mb-7 max-w-sm text-base leading-relaxed text-pretty text-muted">
               Open a synthetic clinic and look through its days.

@@ -1,22 +1,32 @@
+import { pct } from "./lib/api";
+import { DOUBLE_BOOK_RISK } from "./lib/plan";
+import saved from "./lib/saved-results.json";
 import { heading, Words } from "./ui";
 
-export function Faq({ model, average }: { model: number; average: number }) {
+const forecast = saved.compare.find(({ plan, min_risk }) => plan === "forecast" && min_risk === DOUBLE_BOOK_RISK)!;
+const shuffled = saved.compare.find(({ plan }) => plan === "shuffled")!;
+
+export function Faq() {
   const questions = [
     {
-      q: "Who makes the booking?",
-      a: "You do. Cilas suggests a slot, and your front desk decides.",
+      q: "Isn't this just a reminder?",
+      a: "Reminders go to everyone. Cilas shows which few patients need a call, and what to do with each answer.",
     },
     {
-      q: "Does it replace reminders?",
-      a: "No. Reminders help patients show up. Cilas plans for the ones who won't.",
+      q: "Who makes the booking?",
+      a: "You do. Cilas suggests the next step, and your front desk and therapists decide.",
     },
     {
       q: "What data does it need?",
-      a: "A schedule export with times, visit types, past attendance and scrambled patient IDs. No names, dates of birth or phone numbers.",
+      a: "A schedule export with times, visit types, past attendance and scrambled patient IDs. No names, dates of birth or phone numbers. Your team looks up who to call.",
     },
     {
       q: "How good is the forecast?",
-      a: `Modestly better than assuming everyone has the average risk: a Brier score of ${model.toFixed(3)} against ${average.toFixed(3)}, where lower is better. That's on synthetic data.`,
+      a: `Helpful, not magic. Slots it picked to double-book opened up ${pct(forecast.opened, 0)} of the time, against ${pct(shuffled.opened, 0)} when we scrambled the forecast. That's on synthetic data.`,
+    },
+    {
+      q: "Do the results include calls and waitlists?",
+      a: "No. The backtest only counts double-booking, as if nobody picked up the phone. We have no real data on how patients answer.",
     },
     {
       q: "Has a real clinic used it?",

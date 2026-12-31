@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { pct, SUMMARY_URL, triageUrl, usd, type Summary, type Triage, type Week } from "../lib/api";
-import { expected } from "../lib/day";
+import { CallList } from "../call-list";
+import { CALL_RISK, callList, DOUBLE_BOOK_RISK } from "../lib/plan";
 import { PlayDay } from "../play-day";
 import { Schedule, Switch } from "../schedule";
 import { useTween } from "../tween";
@@ -33,6 +34,7 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 
 const field =
   "h-10 rounded-[10px] border border-line bg-page px-3 text-sm text-ink tabular-nums transition-colors hover:border-axis";
+const PLACES = 3;
 const title = "text-xl font-[450] tracking-[-0.035em] sm:text-2xl";
 const card = "lift rounded-2xl bg-page p-5 sm:p-7";
 
@@ -41,7 +43,7 @@ function WeekTooltip({ active, payload }: { active?: boolean; payload?: readonly
   if (!active || !week) return null;
   return (
     <div className="lift rounded-lg bg-ink px-3.5 py-2.5 text-sm text-page">
-      <div className="font-medium">{week.recovered_visits} recovered visits</div>
+      <div className="font-medium">{week.recovered_visits} extra patients</div>
       <div className="text-page/75">
         Week of {day(week.week_start)}, {week.clinic_days} clinic days
       </div>
@@ -53,7 +55,7 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
   const partial = weekly.filter((week) => week.clinic_days < 5);
   return (
     <section className={card}>
-      <h2 className={title}>Recovered visits per week</h2>
+      <h2 className={title}>Extra patients seen per week</h2>
       <p className="mt-2 max-w-2xl text-pretty text-muted">
         Weeks start Monday.
         {partial.map((w) => ` The week of ${day(w.week_start)} has only ${w.clinic_days} clinic days.`)}
@@ -93,7 +95,7 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
           <thead className="text-left text-muted">
             <tr>
               <th className="pr-6 font-normal">Week of</th>
-              <th className="pr-6 text-right font-normal">Recovered visits</th>
+              <th className="pr-6 text-right font-normal">Extra patients</th>
               <th className="text-right font-normal">Clinic days</th>
             </tr>
           </thead>
@@ -113,14 +115,15 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
 }
 
 /** Ten groups of appointments, from least to most risky. A good forecast puts each dot on its ring. */
-function Calibration({ groups }: { groups: Summary["calibration"] }) {
+function Calibration({ groups, brier }: { groups: Summary["calibration"]; brier: { model: number; average: number } }) {
   const top = 0.5;
   const y = (rate: number) => `${Math.min(rate / top, 1) * 100}%`;
   return (
     <section className={`${card} flex flex-col`}>
       <h2 className={title}>Does the forecast hold up?</h2>
       <p className="mt-2 text-pretty text-muted">
-        Appointments in ten equal groups, least to most risky. The closer the dot is to its ring, the better.
+        Appointments in ten equal groups, least to most risky. The closer the dot is to its ring, the better. Brier
+        score {brier.model.toFixed(3)}, against {brier.average.toFixed(3)} using the average alone; lower is better.
       </p>
       <div className="relative mt-6 ml-9 h-60" aria-hidden>
         {[0, 0.1, 0.2, 0.3, 0.4].map((rate) => (
@@ -194,13 +197,11 @@ function Locations({
   triage,
   places,
   place,
-  showRate,
   onPick,
 }: {
   triage: Triage;
   places: string[];
   place: string;
-  showRate: number;
   onPick: (place: string) => void;
 }) {
   return (
@@ -212,7 +213,8 @@ function Locations({
         {places.map((name) => {
           const clinicians = triage.clinicians.filter((c) => c.location_id === name);
           const slots = clinicians.flatMap((c) => c.slots);
-          const { before, after } = expected(slots, showRate);
+          const calls = callList(clinicians).length;
+          const adds = slots.filter((slot) => slot.double_book).length;
           const chosen = name === place;
           return (
             <button
@@ -226,20 +228,18 @@ function Locations({
                 <span className="text-lg font-[450] tracking-[-0.03em]">{name}</span>
                 <span className="text-sm text-muted">{clinicians.length} therapists</span>
               </span>
-              <span className="mt-5 flex items-baseline gap-2.5 tabular-nums">
-                <span className="text-3xl font-[450] tracking-[-0.045em]">{after.toFixed(1)}</span>
-                <span className="text-sm font-medium text-accent">+{(after - before).toFixed(1)}</span>
-              </span>
-              <span className="mt-0.5 block text-sm text-muted">expected visits, {slots.length} booked</span>
+              <span className="mt-5 block text-3xl font-[450] tracking-[-0.045em] tabular-nums">{calls}</span>
+              <span className="mt-0.5 block text-sm text-muted">to call, of {slots.length} booked</span>
               <span className="relative mt-4 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
                 <span
                   className="absolute inset-y-0 left-0 bg-accent transition-[width] duration-700"
-                  style={{ width: pct(Math.min(1, after / slots.length)) }}
+                  style={{ width: pct(calls / slots.length) }}
                 />
-                <span
-                  className="absolute inset-y-0 left-0 bg-ink transition-[width] duration-700"
-                  style={{ width: pct(before / slots.length) }}
-                />
+              </span>
+              <span className="mt-2.5 block text-sm text-muted">
+                {adds === 0
+                  ? "No double-books"
+                  : `At most ${adds} double-book${adds > 1 ? "s" : ""}, if nobody answers`}
               </span>
             </button>
           );
@@ -250,8 +250,8 @@ function Locations({
 }
 
 const RULES = [
-  { rule: "Follow-ups only", why: "An initial evaluation is never double-booked." },
-  { rule: "20% risk or more", why: "Slots likely to be kept are left alone." },
+  { rule: `Call from ${pct(CALL_RISK, 0)} risk`, why: "Riskiest first. Everyone else is left alone." },
+  { rule: `Double-book from ${pct(DOUBLE_BOOK_RISK, 0)}`, why: "Follow-ups only, when nobody answers." },
   { rule: "Two a day at most", why: "Per therapist, and never back to back." },
   { rule: "Overtime under 10%", why: "And at most a 5% chance of ever running 90+ minutes behind." },
 ];
@@ -272,7 +272,7 @@ function TriageTable({ clinicians }: { clinicians: Triage["clinicians"] }) {
             <th className={head}>Slot</th>
             <th className={`${head} hidden sm:table-cell`}>Visit</th>
             <th className={head}>No-show / late-cancel risk</th>
-            <th className={head}>Recommendation</th>
+            <th className={head}>Next step</th>
             <th className={`${head} text-right`}>Predicted overtime before</th>
             <th className="pb-3 text-right align-bottom font-normal">After</th>
           </tr>
@@ -307,10 +307,14 @@ function TriageTable({ clinicians }: { clinicians: Triage["clinicians"] }) {
                   <td className={`${edge} pr-4 sm:pr-6 whitespace-nowrap`}>
                     {slot.double_book ? (
                       <span className="inline-block rounded-[4px] bg-accent px-2.5 py-1 text-sm font-medium text-page">
-                        +1 Double-book
+                        Call, then double-book
+                      </span>
+                    ) : slot.risk >= CALL_RISK ? (
+                      <span className="inline-block rounded-[4px] bg-accent/15 px-2.5 py-1 text-sm font-medium">
+                        Call
                       </span>
                     ) : (
-                      <span className="text-sm text-muted">Keep as is</span>
+                      <span className="text-sm text-muted">Leave as is</span>
                     )}
                   </td>
                   {i === 0 && (
@@ -428,7 +432,7 @@ export default function Dashboard() {
             {summary && (
               <div className="flex flex-wrap items-end justify-between mt-8 gap-x-12 gap-y-8 sm:mt-10">
                 <div>
-                  <div className="text-muted">Gross recovered revenue</div>
+                  <div className="text-muted">Gross recovered revenue, from double-booking alone</div>
                   <div
                     className="mt-2 text-[clamp(2.75rem,5vw,4rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums"
                     aria-live="polite"
@@ -478,42 +482,44 @@ export default function Dashboard() {
                 <section className={card}>
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-5">
                     <Figure
-                      label="Recovered visits"
+                      label="Calls a day, per clinic"
+                      value={(summary.calls / summary.dates.length / PLACES).toFixed(1)}
+                      note={`${summary.calls.toLocaleString("en-US")} over ${summary.dates.length} days`}
+                    />
+                    <Figure
+                      label="Would have missed"
+                      value={pct(summary.calls_missed)}
+                      note={`Of patients to call, against ${pct(summary.miss_rate)} of everyone`}
+                    />
+                    <Figure
+                      label="Extra patients seen"
                       value={summary.completed_visits.toLocaleString("en-US")}
-                      note={`Completed, from ${summary.added_bookings.toLocaleString("en-US")} added bookings`}
+                      note={`From ${summary.added_bookings} double-books`}
                     />
                     <Figure
-                      label="Realized overtime"
+                      label="Ran 45+ min behind"
+                      value={pct(summary.behind_45_all_days)}
+                      note={`Of all therapist days; ${pct(summary.behind_45_rate)} of double-booked ones`}
+                    />
+                    <Figure
+                      label="Ended in overtime"
                       value={pct(summary.overtime_rate)}
-                      note={`Predicted ${pct(summary.overtime_predicted)}; daily predicted-risk limit ${pct(summary.max_overtime_risk, 0)}`}
-                    />
-                    <Figure
-                      label="Ever 45+ min behind"
-                      value={pct(summary.behind_45_rate)}
-                      note="At some point in the day"
-                    />
-                    <Figure
-                      label="Ever 90+ min behind"
-                      value={pct(summary.behind_90_rate)}
-                      note="At some point in the day"
-                    />
-                    <Figure
-                      label="Brier score"
-                      value={summary.brier_model.toFixed(3)}
-                      note={`Lower is better; ${summary.brier_base_rate.toFixed(3)} using the average rate alone`}
+                      note={`Of double-booked days; predicted ${pct(summary.overtime_predicted)}`}
                     />
                   </dl>
                   <p className="mt-8 text-sm text-muted">
-                    Overtime and delay rates cover the {summary.double_booked_days} double-booked clinician-days out of{" "}
-                    {summary.clinician_days}.
+                    The backtest counts double-booking only, as if no patient answered. {summary.double_booked_days} of{" "}
+                    {summary.clinician_days} therapist days had one.
                   </p>
                 </section>
 
                 <section className={card}>
                   <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
                     <div>
-                      <h2 className={title}>Daily triage</h2>
-                      <p className="mt-2 text-muted">Risk as predicted 48 hours ahead.</p>
+                      <h2 className={title}>Who to call</h2>
+                      <p className="mt-2 text-muted">
+                        Riskiest first, two days ahead. Log an answer to see the next step.
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <Switch
@@ -522,12 +528,7 @@ export default function Dashboard() {
                         chosen={places.indexOf(place) + 1}
                         onChange={(i) => setPlace(places[i - 1] ?? "")}
                       />
-                      <Switch
-                        label="View"
-                        options={["Schedule", "List"]}
-                        chosen={asList ? 1 : 0}
-                        onChange={(i) => setAsList(i === 1)}
-                      />
+
                       <div className="flex items-center gap-1.5">
                         {step(-1, "Previous day", "M8.5 3l-4 4 4 4")}
                         <input
@@ -544,19 +545,8 @@ export default function Dashboard() {
                     </div>
                   </div>
                   {triage && (
-                    <div className={`transition-opacity duration-300 ${triage.date === date ? "" : "opacity-40"}`}>
-                      {asList ? (
-                        <TriageTable clinicians={shown} />
-                      ) : (
-                        <div className="mt-8">
-                          <Schedule
-                            key={triage.date + place}
-                            clinicians={shown}
-                            label="Daily schedule"
-                            hint="Darker means likelier to fall through. Blue adds a second patient. Pick any appointment."
-                          />
-                        </div>
-                      )}
+                    <div className={`mt-7 transition-opacity duration-300 ${triage.date === date ? "" : "opacity-40"}`}>
+                      <CallList key={triage.date + place} clinicians={shown} />
                     </div>
                   )}
                   {triageError && (
@@ -568,21 +558,44 @@ export default function Dashboard() {
                   {date && !triage && !triageError && <p className="mt-8 text-muted">Loading…</p>}
                 </section>
                 {triage && (
-                  <Locations
-                    triage={triage}
-                    places={places}
-                    place={place}
-                    showRate={summary.completed_visits / summary.added_bookings}
-                    onPick={setPlace}
-                  />
+                  <section className={card}>
+                    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+                      <div>
+                        <h2 className={title}>The day&apos;s schedule</h2>
+                        <p className="mt-2 text-muted">If every call goes unanswered.</p>
+                      </div>
+                      <Switch
+                        label="View"
+                        options={["Schedule", "List"]}
+                        chosen={asList ? 1 : 0}
+                        onChange={(i) => setAsList(i === 1)}
+                      />
+                    </div>
+                    {asList ? (
+                      <TriageTable clinicians={shown} />
+                    ) : (
+                      <div className="mt-8">
+                        <Schedule
+                          key={triage.date + place}
+                          clinicians={shown}
+                          label="Daily schedule"
+                          hint="Blue underline means call first. Blue block means double-book if nobody answers. Pick any appointment."
+                        />
+                      </div>
+                    )}
+                  </section>
                 )}
+
+                {triage && <Locations triage={triage} places={places} place={place} onPick={setPlace} />}
 
                 {player && triage && (
                   <section className="tint rounded-2xl p-5 sm:p-7">
                     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
                       <div>
                         <h2 className={title}>Play out the day</h2>
-                        <p className="mt-2 text-pretty text-muted">Mark who came. See how late the therapist runs.</p>
+                        <p className="mt-2 text-pretty text-muted">
+                          Mark who came. See how late double-booking can make the therapist.
+                        </p>
                       </div>
                       <Switch
                         label="Therapist"
@@ -598,7 +611,10 @@ export default function Dashboard() {
                 <h2 className={`${title} px-1 pt-10 pb-1`}>Across two months</h2>
                 <div className="grid gap-4 lg:grid-cols-2">
                   <WeeklyChart weekly={summary.weekly} />
-                  <Calibration groups={summary.calibration} />
+                  <Calibration
+                    groups={summary.calibration}
+                    brier={{ model: summary.brier_model, average: summary.brier_base_rate }}
+                  />
                 </div>
 
                 <section className="night glow rounded-2xl p-5 sm:p-7">

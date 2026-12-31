@@ -1,4 +1,4 @@
-"""python -m cilas.cli run | report --date YYYY-MM-DD"""
+"""python -m cilas.cli run | compare | report --date YYYY-MM-DD"""
 
 import argparse
 
@@ -42,10 +42,18 @@ def run():
     print_summary(tables["summary"].iloc[0], tables["calibration"])
 
 
+def compare():
+    appts, truth = synth.generate()
+    feats = features.build(appts)
+    _, test = model.split_and_fit(feats)
+    return backtest.compare(test, truth)
+
+
 def print_summary(s, calibration):
     print(f"SYNTHETIC DATA - held-out test period {s.first_day} to {s.last_day}")
     print(f"  Slots scored             {s.slots:,} ({s.bad_rate:.1%} no-show or late cancel)")
     print(f"  Brier score              {s.brier_model:.4f} (base rate alone: {s.brier_base_rate:.4f})")
+    print(f"  Patients to call         {s.calls} ({s.calls_missed:.1%} would have missed)")
     print(f"  Double-booked days       {s.double_booked_days} of {s.clinician_days} clinician-days")
     print(f"  Added bookings           {s.added} ({s.added_completed} completed)")
     print(
@@ -77,8 +85,8 @@ def report(date):
             "SELECT * FROM days WHERE date = ? ORDER BY clinician_id", [date]
         ).df()
         slots = con.execute(
-            "SELECT * FROM slots WHERE date = ? AND double_book ORDER BY clinician_id, start_at",
-            [date],
+            "SELECT * FROM slots WHERE date = ? AND risk >= ? ORDER BY clinician_id, start_at",
+            [date, config.CALL_RISK],
         ).df()
     if days.empty:
         raise SystemExit(
@@ -93,17 +101,24 @@ def report(date):
             f"{config.BEHIND_MIN}+ min behind risk {day.behind_after:.1%}"
         )
         for slot in slots[slots["clinician_id"] == day.clinician_id].itertuples():
-            print(f"      double-book {slot.start_at:%H:%M}  no-show/late-cancel risk {slot.risk:.0%}")
+            step = "call, then double-book" if slot.double_book else "call"
+            print(f"      {step} {slot.start_at:%H:%M}  no-show/late-cancel risk {slot.risk:.0%}")
 
 
 def main():
     parser = argparse.ArgumentParser(prog="cilas")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("run", help="generate data, train, recommend and backtest")
+    sub.add_parser("compare", help="test other minimum risks, and a forecast with no skill")
     rep = sub.add_parser("report", help="print the summary and one day's recommendations")
     rep.add_argument("--date", type=pd.Timestamp, required=True)
     args = parser.parse_args()
-    run() if args.command == "run" else report(args.date)
+    if args.command == "run":
+        run()
+    elif args.command == "compare":
+        print(compare().round(3).to_string(index=False))
+    else:
+        report(args.date)
 
 
 if __name__ == "__main__":

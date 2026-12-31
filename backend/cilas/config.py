@@ -23,11 +23,14 @@ TEST_MONTHS = range(11, 13)
 SNAPSHOT_HOURS = 48
 OPENING_HOUR = 8
 
+# Calls: at or above this risk, the front desk phones the patient first
+CALL_RISK = 0.30
+
 # Overbooking
 GRID_MIN = 15
 OVERTIME_GRACE_MIN = 15
 MAX_OVERTIME_RISK = 0.10  # strict: P(overtime) must be below this
-MIN_SLOT_RISK = 0.20
+MIN_SLOT_RISK = 0.40  # double-booking is the last resort; see `cli compare` for why not lower
 MAX_ADDED_PER_DAY = 2  # and never in back-to-back slots
 BEHIND_MIN = 90  # wait limit: chance of running this far behind at any point in the day
 MAX_BEHIND_RISK = 0.05

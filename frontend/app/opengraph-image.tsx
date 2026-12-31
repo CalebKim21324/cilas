@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import saved from "./lib/saved-results.json";
 
-export const alt = "Cilas. Fill the holes in your schedule. Without burning out your clinicians.";
+export const alt = "Cilas. See likely no-shows coming. Call first. Double-book last.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -39,21 +39,21 @@ export default function Image() {
             letterSpacing: -3.5,
           }}
         >
-          <span>Fill the holes in your schedule.</span>
-          <span>Without burning out your clinicians.</span>
+          <span>See likely no-shows coming.</span>
+          <span>Call first. Double-book last.</span>
         </div>
         <div style={{ display: "flex", marginTop: 26, fontSize: 28, color: "#b9b9bb" }}>
           No-show forecasting for physical therapy clinics
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 190 }}>
-        {bars.map(([risk, added], i) => (
+        {bars.map(([risk], i) => (
           <div
             key={i}
             style={{
               flex: 1,
               height: 20 + Number(risk) * 280,
-              background: added ? "#8fa9ff" : "#36363a",
+              background: Number(risk) >= saved.summary.call_risk ? "#8fa9ff" : "#36363a",
               borderRadius: "4px 4px 0 0",
             }}
           />

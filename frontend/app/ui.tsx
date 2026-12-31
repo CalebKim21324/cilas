@@ -91,6 +91,7 @@ const FOOTER = [
     title: "Product",
     links: [
       { href: "/#how-it-works", label: "How it works" },
+      { href: "/#list", label: "The call list" },
       { href: "/#math", label: "Safety limits" },
       { href: "/#results", label: "Results" },
       { href: "/#cost", label: "Calculator" },

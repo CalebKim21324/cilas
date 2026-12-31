@@ -31,7 +31,8 @@ def summary():
     s = _query("SELECT * FROM summary")[0]
     behind = _query(
         """SELECT coalesce(avg((peak_behind >= 45)::INT), 0) AS behind_45,
-                  coalesce(avg((peak_behind >= 90)::INT), 0) AS behind_90
+                  coalesce(avg((peak_behind >= 90)::INT), 0) AS behind_90,
+                  (SELECT avg((peak_behind >= 45)::INT) FROM days) AS behind_45_all
            FROM days WHERE added > 0"""
     )[0]
     weekly = _query(
@@ -52,6 +53,13 @@ def summary():
         "overtime_predicted": s["overtime_predicted"],
         "behind_45_rate": behind["behind_45"],
         "behind_90_rate": behind["behind_90"],
+        "behind_45_all_days": behind["behind_45_all"],  # every clinician-day
+        "miss_rate": s["bad_rate"],
+        "calls": s["calls"],
+        "calls_missed": s["calls_missed"],
+        "calls_share_of_misses": s["calls_share_of_misses"],
+        "call_risk": config.CALL_RISK,
+        "double_book_risk": config.MIN_SLOT_RISK,
         "brier_model": s["brier_model"],
         "brier_base_rate": s["brier_base_rate"],
         "max_overtime_risk": config.MAX_OVERTIME_RISK,

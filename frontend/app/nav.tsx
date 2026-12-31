@@ -9,14 +9,26 @@ const PRODUCT = [
   {
     href: "/#how-it-works",
     label: "How it works",
-    note: "Forecast, check, suggest",
+    note: "Forecast, call, fill",
     icon: "M2 4h7M2 8h12M2 12h4M12 2v4M9 10v4",
+  },
+  {
+    href: "/#list",
+    label: "The call list",
+    note: "Log an answer, get a next step",
+    icon: "M5.8 2.5L4 2.8C3 3 2.4 3.9 2.6 4.9c.8 4.3 4.2 7.7 8.5 8.5 1 .2 1.9-.4 2.1-1.4l.3-1.8-3-1.5-1.4 1.4c-1.4-.7-2.5-1.8-3.2-3.2l1.4-1.4z",
   },
   {
     href: "/#both",
     label: "If both show up",
     note: "Play out a real day",
     icon: "M5.5 7.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM1 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.5 2.7a2.5 2.5 0 010 4.6M12 9.8c1.8.5 3 1.8 3 3.7",
+  },
+  {
+    href: "/#why",
+    label: "Why double-book last",
+    note: "What our tests showed",
+    icon: "M2 14h12M3.5 11V3M8 11V6M12.5 11V9",
   },
   {
     href: "/#math",

@@ -54,7 +54,7 @@ def test_triage_matches_cli_report(client, report):
             expected.append(" ".join(day.groups()))
         elif slot := re.search(r"double-book (\S+) .* (\S+)$", line):
             expected.append(" ".join(slot.groups()))
-    assert len(expected) > 12
+    assert len(expected) > 12 and any(line[0].isdigit() for line in expected)
     assert lines == expected
 
 

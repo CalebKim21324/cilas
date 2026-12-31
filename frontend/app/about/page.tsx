@@ -21,7 +21,7 @@ const NEVER = ["Name", "Date of birth", "Phone number"];
 const STATUS = [
   {
     state: "Built",
-    title: "Forecast and limits",
+    title: "A two-day forecast",
     body: "Scores each appointment 48 hours out, then checks the whole day.",
     done: true,
   },
@@ -29,6 +29,12 @@ const STATUS = [
     state: "Tested",
     title: "Two months of schedules",
     body: `${field.slots.toLocaleString("en-US")} computer-generated appointments it had never seen.`,
+    done: true,
+  },
+  {
+    state: "Changed",
+    title: "Calls before double-books",
+    body: "Our first version left therapists behind on most days. So calls now come first, and double-booking last.",
     done: true,
   },
   {
@@ -61,7 +67,8 @@ export default function About() {
               <span className="block">They can plan for them.</span>
             </h1>
             <p className="max-w-sm text-base leading-relaxed text-pretty text-muted lg:pb-1.5">
-              Cilas helps physical therapy clinics see more patients while keeping overtime risk low.
+              Cilas is a working prototype that shows physical therapy clinics who to call, two days before a likely
+              no-show.
             </p>
           </div>
           <div className="mt-10 grid h-[17rem] grid-rows-1 grid-cols-[1fr_2.1fr] gap-3 sm:h-[24rem] sm:gap-4 lg:h-[min(27rem,48svh)]">
@@ -85,8 +92,8 @@ export default function About() {
         <section className={`${shell} py-20 sm:py-28`}>
           <p className="mx-auto max-w-4xl text-[clamp(1.5rem,2.9vw,2.375rem)] leading-[1.25] font-[450] tracking-[-0.04em] text-pretty">
             <Words>
-              Leave the gap and the hour is lost. Double-book on a hunch and a therapist may stay late. Cilas puts a
-              number on that choice, before anyone has to make it.
+              Leave the gap and the hour is lost. Double-book on a hunch and a therapist may stay late. Cilas looks for
+              a better option first: a phone call, two days early.
             </Words>
           </p>
         </section>
@@ -180,7 +187,7 @@ export default function About() {
           <h2 className={heading}>
             <Words>Where Cilas is today</Words>
           </h2>
-          <ol className="mt-10 grid md:grid-cols-3">
+          <ol className="mt-10 grid md:grid-cols-4">
             {STATUS.map(({ state, title, body, done }) => (
               <li
                 key={title}
@@ -208,6 +215,9 @@ export default function About() {
                 <Words>Built by Caleb Kim</Words>
               </h2>
               <p className="mt-2 text-muted">Founder &amp; Engineer</p>
+              <p className="mt-4 max-w-lg leading-relaxed text-pretty">
+                Caleb directed the product, its limits and its design. AI tools wrote most of the code and copy.
+              </p>
               <ul className="mt-7 max-w-lg border-b border-line">
                 {PROFILES.map(({ href, label, where }) => (
                   <li key={href} className="border-t border-line">

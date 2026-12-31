@@ -31,8 +31,48 @@ export function play(slots: Pick<Slot, "start_time" | "visit_type">[], came: boo
   return { line, over, peak: Math.max(...line.map((point) => point.behind)) };
 }
 
-/** Visits likely to happen: booked patients by their risk, plus added ones at the backtest's show rate. */
-export const expected = (slots: Slot[], showRate: number) => {
-  const before = slots.reduce((sum, slot) => sum + 1 - slot.risk, 0);
-  return { before, after: before + slots.filter((slot) => slot.double_book).length * showRate };
-};
+const GRID = 15;
+const GRACE = 15;
+const FAR_BEHIND = 90;
+
+/**
+ * Chance of overtime, and of ever running 90+ minutes behind. The same maths as day_risks() in overbook.py:
+ * walk the day, tracking how likely each number of minutes behind is.
+ */
+export function dayRisks(
+  slots: Pick<Slot, "start_time" | "visit_type">[],
+  comes: number[],
+  added: boolean[],
+  addedComes = 0.9,
+) {
+  const size = slots.reduce((sum, slot, i) => sum + (added[i] ? lengthOf(slot) / GRID : 0), 0) + 1;
+  const absorb = (dist: number[], minutes: number) => {
+    const k = Math.min(Math.floor(minutes / GRID), size - 1);
+    const out = dist.map((_, i) => dist[i + k] ?? 0);
+    for (let i = 0; i < k; i++) out[0] += dist[i];
+    return out;
+  };
+  const visit = (dist: number[], length: number, p: number, q: number) => {
+    const none = (1 - p) * (1 - q);
+    const both = p * q;
+    const caughtUp = absorb(dist, length);
+    return dist.map((d, i) => none * caughtUp[i] + (1 - none - both) * d + both * (dist[i - length / GRID] ?? 0));
+  };
+  let dist: number[] = Array.from({ length: size }, (_, i) => (i ? 0 : 1));
+  let fine = dist;
+  let clock = OPEN;
+  slots.forEach((slot, i) => {
+    const start = minuteOf(slot.start_time);
+    const length = lengthOf(slot);
+    const gap = idle(clock, start);
+    const q = added[i] ? addedComes : 0;
+    dist = visit(absorb(dist, gap), length, comes[i], q);
+    fine = visit(absorb(fine, gap), length, comes[i], q).map((d, j) => (j * GRID >= FAR_BEHIND ? 0 : d));
+    clock = start + length;
+  });
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  return {
+    overtime: sum(absorb(dist, idle(clock, SHIFT_END)).slice(GRACE / GRID + 1)),
+    farBehind: Math.max(0, 1 - sum(fine)),
+  };
+}

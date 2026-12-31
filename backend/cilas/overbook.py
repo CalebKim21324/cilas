@@ -86,13 +86,14 @@ def _back_to_back(combo, starts, durations):
     return any(starts[a] + durations[a] == starts[b] for a, b in zip(combo, combo[1:]))
 
 
-def choose(starts, durations, risks, is_follow_up):
+def choose(starts, durations, risks, is_follow_up, min_risk=None):
     """Largest allowed set of double-books; ties go to the lowest overtime risk.
 
     Returns (bool array per slot, overtime risk, behind risk).
     """
     risks = np.asarray(risks, dtype=float)
-    eligible = np.flatnonzero(np.asarray(is_follow_up) & (risks >= config.MIN_SLOT_RISK))
+    min_risk = config.MIN_SLOT_RISK if min_risk is None else min_risk
+    eligible = np.flatnonzero(np.asarray(is_follow_up) & (risks >= min_risk))
     plans = [
         combo
         for size in range(min(config.MAX_ADDED_PER_DAY, len(eligible)) + 1)

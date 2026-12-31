@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { clock, pct, type Slot, type Triage } from "./lib/api";
 import { lengthOf, minuteOf, OPEN, SHIFT_END } from "./lib/day";
+import { CALL_RISK } from "./lib/plan";
 import { riskTint } from "./ui";
 
 const CLOSE = SHIFT_END;
@@ -67,6 +68,15 @@ export function Schedule({
                           {c.clinician_id}, {clock(slot.start_time)}, chance of falling through{" "}
                         </span>
                         {pct(slot.risk, 0)}
+                        {slot.risk >= CALL_RISK && (
+                          <>
+                            <span className="sr-only">, call first</span>
+                            <span
+                              className="absolute inset-x-0 bottom-0 h-[3px] rounded-b-[4px] bg-accent"
+                              aria-hidden
+                            />
+                          </>
+                        )}
                       </button>
                       {slot.double_book && (
                         <span
@@ -97,7 +107,11 @@ export function Schedule({
               {shown.clinician} at {clock(shown.slot.start_time)}:
             </span>{" "}
             {pct(shown.slot.risk, 0)} likely to fall through.{" "}
-            {shown.slot.double_book ? "Add a second patient." : "Leave as is."}
+            {shown.slot.double_book
+              ? "Call first. Double-book if nobody answers."
+              : shown.slot.risk >= CALL_RISK
+                ? "Call first."
+                : "Leave as is."}
           </>
         ) : (
           <span className="text-muted">{hint}</span>

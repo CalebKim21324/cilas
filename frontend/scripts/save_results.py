@@ -12,13 +12,15 @@ from pathlib import Path
 import pandas as pd
 from fastapi.encoders import jsonable_encoder
 
-from cilas import api, config
+from cilas import api, cli, config
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIEW_DATE = "2025-11-12"
-PREVIEW_CLINICIANS = ("C02", "C06", "C10")
+PREVIEW_DATE = "2025-11-21"
+PREVIEW_LOCATION = "L3"
 SUMMARY_KEYS = (
     "completed_visits", "overtime_rate", "overtime_predicted", "behind_45_rate", "behind_90_rate",
+    "behind_45_all_days", "miss_rate", "calls", "calls_missed", "calls_share_of_misses",
+    "call_risk", "double_book_risk",
     "max_overtime_risk", "default_visit_value", "weekly",
     "brier_model", "brier_base_rate",
 )
@@ -78,7 +80,7 @@ backtest.mkdir(exist_ok=True)
 for name, content in {"summary": summary, **days}.items():
     write(backtest / f"{name}.json", json.dumps(content, separators=(",", ":")) + "\n")
 
-clinicians = [c for c in days[PREVIEW_DATE]["clinicians"] if c["clinician_id"] in PREVIEW_CLINICIANS]
+clinicians = [c for c in days[PREVIEW_DATE]["clinicians"] if c["location_id"] == PREVIEW_LOCATION]
 ids = {slot["appointment_id"] for c in clinicians for slot in c["slots"]}
 appts = pd.read_csv(config.DATA_DIR / "appointments.csv", usecols=["appointment_id", "patient_hash"])
 appts = appts[appts["appointment_id"].isin(ids)]
@@ -87,6 +89,7 @@ saved = {
     "clinicians": clinicians,
     "day": [[s["risk"], s["double_book"]] for c in days[PREVIEW_DATE]["clinicians"] for s in c["slots"]],
 
+    "compare": cli.compare().to_dict("records"),
     "hashes": dict(zip(appts["appointment_id"], appts["patient_hash"])),
     "field": {"slots": n_slots, "added": n_added, "clinicians": n_rows, "days": len(days)},
 }
