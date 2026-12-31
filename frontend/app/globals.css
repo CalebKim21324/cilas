@@ -252,6 +252,22 @@ body {
 .bar {
   transform-origin: bottom;
 }
+.morph {
+  transition: d 500ms cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+.faq {
+  interpolate-size: allow-keywords;
+}
+.faq::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 400ms ease,
+    content-visibility 400ms allow-discrete;
+}
+.faq[open]::details-content {
+  block-size: auto;
+}
 
 /* Team portrait: one tint, fading into the caption. */
 .portrait {
@@ -271,6 +287,13 @@ body {
 .field-added {
   background: var(--accent);
   mask: url("/field-added.svg") 0 0 / 100% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morph,
+  .faq::details-content {
+    transition: none;
+  }
 }
 
 /* Motion. Load: the hero settles once. Scroll: headings sharpen, photos ease back, the field fills in. */

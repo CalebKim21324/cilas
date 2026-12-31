@@ -2,16 +2,15 @@
 
 import { type ReactNode, useState } from "react";
 import { clock, pct, type Slot, type Triage } from "./lib/api";
+import { lengthOf, minuteOf, OPEN, SHIFT_END } from "./lib/day";
 import { riskTint } from "./ui";
 
-const OPEN = 8 * 60;
-const CLOSE = 17 * 60;
+const CLOSE = SHIFT_END;
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const SWEEP_MS = 1600;
 
 const share = (minute: number) => (minute - OPEN) / (CLOSE - OPEN);
 const width = (minutes: number) => `${(minutes / (CLOSE - OPEN)) * 100}%`;
-const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 /** Clinicians' days to scale. When `on` turns true, a light sweeps across and the second patients drop in. */
 export function Schedule({
@@ -51,7 +50,7 @@ export function Schedule({
                   const start = share(minuteOf(slot.start_time));
                   const place = {
                     left: `${start * 100}%`,
-                    width: `calc(${width(slot.visit_type === "initial_eval" ? 60 : 45)} - 3px)`,
+                    width: `calc(${width(lengthOf(slot))} - 3px)`,
                   };
                   const pick = () => setPicked({ clinician: c.clinician_id, slot });
                   return (
@@ -127,8 +126,11 @@ export function Switch({
       className="relative inline-grid auto-cols-fr grid-flow-col rounded-[10px] bg-ink/8 p-1 text-sm"
     >
       <span
-        className="absolute inset-y-1 left-1 rounded-[7px] bg-ink transition-transform duration-500 ease-out"
-        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${chosen * 100}%)` }}
+        className={`absolute inset-y-1 left-1 rounded-[7px] bg-ink transition duration-500 ease-out ${chosen < 0 ? "opacity-0" : ""}`}
+        style={{
+          width: `calc((100% - 0.5rem) / ${options.length})`,
+          transform: `translateX(${Math.max(0, chosen) * 100}%)`,
+        }}
         aria-hidden
       />
       {options.map((option, i) => (

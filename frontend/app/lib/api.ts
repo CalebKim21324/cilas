@@ -1,6 +1,9 @@
-/** Types and helpers shared by the landing page and the dashboard. */
+/** Types and helpers shared by the landing page and the demo. */
 
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+/** The demo reads the saved backtest files, unless this points it at a running API. */
+const API = process.env.NEXT_PUBLIC_API_URL;
+export const SUMMARY_URL = API ? `${API}/api/summary` : "/backtest/summary.json";
+export const triageUrl = (date: string) => (API ? `${API}/api/triage?date=${date}` : `/backtest/${date}.json`);
 
 export type Week = { week_start: string; recovered_visits: number; clinic_days: number };
 
@@ -19,6 +22,8 @@ export type Summary = {
   default_visit_value: number;
   dates: string[];
   weekly: Week[];
+  /** Appointments in ten equal groups by predicted risk: what was predicted, and what happened. */
+  calibration: { predicted: number; actual: number; n: number }[];
 };
 
 export type Slot = {

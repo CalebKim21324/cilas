@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { pct, type Triage, usd } from "./lib/api";
+import { expected } from "./lib/day";
 import { Schedule, SWEEP_MS, Switch } from "./schedule";
 import { useSeen, useTween } from "./tween";
 
@@ -73,8 +74,8 @@ export function DayStrip({
   };
 
   const slots = clinicians.flatMap((c) => c.slots);
-  const before = slots.reduce((sum, slot) => sum + 1 - slot.risk, 0);
-  const gain = slots.filter((slot) => slot.double_book).length * showRate;
+  const { before, after } = expected(slots, showRate);
+  const gain = after - before;
   const riskBefore = Math.max(...clinicians.map((c) => c.overtime_before));
   const riskAfter = Math.max(...clinicians.map((c) => c.overtime_after));
   const visits = useTween(on ? before + gain : before, on ? SWEEP_MS : 500);

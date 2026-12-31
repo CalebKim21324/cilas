@@ -2,16 +2,16 @@ import type { CSSProperties } from "react";
 import { DayStrip } from "./day-strip";
 import { HeroVideo } from "./hero-video";
 import { pct, usd } from "./lib/api";
-import { loadResults } from "./lib/results";
+
 import saved from "./lib/saved-results.json";
 import { Reasons } from "./reasons";
-import { RoiTeaser } from "./roi-teaser";
+import { PlayDay } from "./play-day";
+import { Faq } from "./faq";
+import { Calculator } from "./calculator";
 import { Skyline } from "./skyline";
 import { Story } from "./story";
 import { CountUp } from "./tween";
 import { DemoButton, heading, QuietButton, shell, SiteFooter, SyntheticBadge, Words } from "./ui";
-
-export const dynamic = "force-dynamic"; // read the backtest on each request, never at build time
 
 const count = (n: number) => n.toLocaleString("en-US");
 const band = `${shell} py-16 sm:py-20`;
@@ -47,6 +47,33 @@ function Field() {
   );
 }
 
+/** Recovered revenue adding up, week by week. */
+function Growth({ weekly, value }: { weekly: typeof saved.summary.weekly; value: number }) {
+  let sum = 0;
+  const totals = [0, ...weekly.map((week) => (sum += week.recovered_visits))];
+  const line = totals
+    .map((total, i) => `${i ? "L" : "M"}${(i / weekly.length) * 1000} ${100 - (total / sum) * 100}`)
+    .join("");
+  return (
+    <>
+      <div className="text-sm text-muted">Gross recovered revenue</div>
+      <div className="mt-1 text-[clamp(2.75rem,4.6vw,3.75rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums">
+        <CountUp value={sum * value} format="usd" />
+      </div>
+      <p className="mt-2.5 text-sm text-muted">At {usd(value)} a visit, before costs</p>
+      <svg
+        viewBox="0 0 1000 100"
+        preserveAspectRatio="none"
+        className="fill-in absolute inset-x-0 bottom-0 h-[52%] w-full"
+        aria-hidden
+      >
+        <path d={`${line}L1000 100L0 100Z`} className="fill-white/14" />
+        <path d={line} className="fill-none stroke-white" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </>
+  );
+}
+
 function Rate({ label, value }: { label: string; value: number }) {
   return (
     <div>
@@ -61,8 +88,9 @@ function Rate({ label, value }: { label: string; value: number }) {
   );
 }
 
-export default async function Landing() {
-  const { live, summary, clinicians, day } = await loadResults();
+export default function Landing() {
+  const { summary, clinicians } = saved;
+  const day = saved.day.map(([risk, added]) => ({ risk: Number(risk), added: Boolean(added) }));
   const example = clinicians.find((c) => c.clinician_id === "C06") ?? clinicians[0];
   const busiest = Math.max(...summary.weekly.map((week) => week.recovered_visits));
   const oneIn = Math.round(1 / summary.overtime_rate);
@@ -157,6 +185,18 @@ export default async function Landing() {
           </DayStrip>
         </section>
 
+        <section className="bg-surface">
+          <div className={`${band} text-center`}>
+            <h2 className={heading}>
+              <Words>What if both patients show up?</Words>
+            </h2>
+            <p className="mx-auto mt-3 mb-6 max-w-lg leading-relaxed text-balance text-muted">
+              The therapist runs late, then catches up at the next gap or no-show. Tap anyone to try it.
+            </p>
+            <PlayDay clinician={example} />
+          </div>
+        </section>
+
         <section id="math" className="tint scroll-mt-0">
           <div className={band}>
             <div className="mb-8 grid items-end gap-x-16 gap-y-3 md:grid-cols-2">
@@ -180,8 +220,8 @@ export default async function Landing() {
               <SyntheticBadge>Synthetic data backtest</SyntheticBadge>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-              <div className={`brand ${tile} sm:col-span-2 lg:col-span-5`}>
-                <RoiTeaser visits={summary.completed_visits} defaultValue={summary.default_visit_value} />
+              <div className={`brand relative ${tile} min-h-60 sm:col-span-2 lg:col-span-5`}>
+                <Growth weekly={summary.weekly} value={summary.default_visit_value} />
               </div>
               <div className={`paper ${tile} flex flex-col justify-between gap-6 lg:col-span-4`}>
                 <div>
@@ -231,15 +271,23 @@ export default async function Landing() {
                 <Rate label="Ever 90+ min behind" value={summary.behind_90_rate} />
                 <p className="text-[0.8125rem] leading-relaxed text-muted">
                   Share of double-booked days. Real clinics will differ.
-                  {!live && " Showing saved results."}
                 </p>
               </div>
             </div>
-            <p className="sr-only">At {usd(summary.default_visit_value)} per visit, before costs.</p>
           </div>
         </section>
 
-        <section className="relative overflow-clip">
+        <section id="cost" className="brand">
+          <div className={band}>
+            <Calculator visitValue={summary.default_visit_value} />
+          </div>
+        </section>
+
+        <section id="questions" className={band}>
+          <Faq model={summary.brier_model} average={summary.brier_base_rate} />
+        </section>
+
+        <section className="tint relative overflow-clip">
           <div className="field-ghost absolute inset-0" aria-hidden />
           <div className={`${shell} relative py-20 text-center sm:py-24`}>
             <h2 className={heading}>

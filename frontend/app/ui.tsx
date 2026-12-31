@@ -72,7 +72,10 @@ export const riskTint = (risk: number) => ({
 /** Three slots, the middle one filled. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`flex items-center gap-[0.34em] rounded-lg font-medium tracking-[-0.045em] text-ink ${className}`}>
+    <Link
+      href="/"
+      className={`flex items-center gap-[0.34em] rounded-lg font-medium tracking-[-0.045em] text-ink ${className}`}
+    >
       <svg viewBox="0 0 18 16" className="h-[0.76em] w-[0.855em]" aria-hidden>
         <path fill="currentColor" d="M0 0h4.5v16H0zM13.5 0H18v16h-4.5z" />
         <path className="fill-accent" d="M6.75 0h4.5v16h-4.5z" />

@@ -1,4 +1,5 @@
-"""Save what the landing page needs from the backtest: fallback numbers and the hero field.
+"""Save the backtest as files, so the website runs without the API: the landing page's numbers and
+pictures, and the demo's summary and daily schedules.
 
 Run after `python -m cilas.cli run`, from frontend/:
     ..\\.venv\\Scripts\\python scripts\\save_results.py
@@ -19,6 +20,7 @@ PREVIEW_CLINICIANS = ("C02", "C06", "C10")
 SUMMARY_KEYS = (
     "completed_visits", "overtime_rate", "behind_45_rate", "behind_90_rate",
     "max_overtime_risk", "default_visit_value", "weekly",
+    "brier_model", "brier_base_rate",
 )
 
 # Hero field: three bands of three weeks, one row per clinician, one tile per booked slot.
@@ -70,6 +72,11 @@ width = WEEKS_PER_BAND * week_width - WEEK_GAP
 height = bands * (n_rows * (ROW + ROW_GAP) + BAND_GAP) - BAND_GAP - ROW_GAP
 write(ROOT / "public" / "field-booked.svg", svg(width, height, booked))
 write(ROOT / "public" / "field-added.svg", svg(width, height, added))
+
+backtest = ROOT / "public" / "backtest"
+backtest.mkdir(exist_ok=True)
+for name, content in {"summary": summary, **days}.items():
+    write(backtest / f"{name}.json", json.dumps(content, separators=(",", ":")) + "\n")
 
 clinicians = [c for c in days[PREVIEW_DATE]["clinicians"] if c["clinician_id"] in PREVIEW_CLINICIANS]
 ids = {slot["appointment_id"] for c in clinicians for slot in c["slots"]}

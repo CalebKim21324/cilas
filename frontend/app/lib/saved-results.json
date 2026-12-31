@@ -52,7 +52,9 @@
         "recovered_visits": 44,
         "clinic_days": 3
       }
-    ]
+    ],
+    "brier_model": 0.16811770418398406,
+    "brier_base_rate": 0.17598703620686698
   },
   "clinicians": [
     {

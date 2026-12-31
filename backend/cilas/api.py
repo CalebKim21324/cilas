@@ -41,6 +41,7 @@ def summary():
            FROM days GROUP BY 1 ORDER BY 1"""
     )
     dates = _query("SELECT DISTINCT date::DATE AS date FROM days ORDER BY 1")
+    calibration = _query("SELECT predicted, actual, n FROM calibration ORDER BY decile")
     return {
         "added_bookings": s["added"],
         "completed_visits": s["added_completed"],
@@ -57,6 +58,7 @@ def summary():
         "default_visit_value": config.VISIT_VALUE_USD,
         "dates": [row["date"] for row in dates],
         "weekly": weekly,
+        "calibration": calibration,
     }
 
 

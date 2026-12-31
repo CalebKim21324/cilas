@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { API, pct, usd, type Summary, type Triage, type Week } from "../lib/api";
+import { pct, SUMMARY_URL, triageUrl, usd, type Summary, type Triage, type Week } from "../lib/api";
+import { expected } from "../lib/day";
+import { PlayDay } from "../play-day";
 import { Schedule, Switch } from "../schedule";
 import { useTween } from "../tween";
 import { Figure, heading, riskTint, shell, SiteFooter, SyntheticBadge } from "../ui";
@@ -10,17 +12,21 @@ import { Figure, heading, riskTint, shell, SiteFooter, SyntheticBadge } from "..
 const day = (iso: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
-async function get<T>(path: string, signal: AbortSignal): Promise<T> {
+async function get<T>(url: string, signal: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API}${path}`, { signal });
+    response = await fetch(url, { signal });
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new Error(`Can't reach the API at ${API}. Is it running?`);
+    throw new Error("Couldn't load the results. Check your connection and refresh.");
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(typeof body?.detail === "string" ? body.detail : `API error ${response.status}`);
+    throw new Error(
+      response.status === 404
+        ? "No schedule for this date. Clinics are closed on weekends."
+        : "Couldn't load the results. Try again.",
+    );
   }
   return body as T;
 }
@@ -105,6 +111,150 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
     </section>
   );
 }
+
+/** Ten groups of appointments, from least to most risky. A good forecast puts each dot on its ring. */
+function Calibration({ groups }: { groups: Summary["calibration"] }) {
+  const top = 0.5;
+  const y = (rate: number) => `${Math.min(rate / top, 1) * 100}%`;
+  return (
+    <section className={`${card} flex flex-col`}>
+      <h2 className={title}>Does the forecast hold up?</h2>
+      <p className="mt-2 text-pretty text-muted">
+        Appointments in ten equal groups, least to most risky. The closer the dot is to its ring, the better.
+      </p>
+      <div className="relative mt-6 ml-9 h-60" aria-hidden>
+        {[0, 0.1, 0.2, 0.3, 0.4].map((rate) => (
+          <div
+            key={rate}
+            className={`absolute inset-x-0 border-t ${rate ? "border-line" : "border-axis"}`}
+            style={{ bottom: y(rate) }}
+          >
+            <span className="absolute -top-2.5 right-full pr-2.5 text-[0.8125rem] text-muted tabular-nums">
+              {pct(rate, 0)}
+            </span>
+          </div>
+        ))}
+        <div className="absolute inset-0 grid grid-cols-10">
+          {groups.map((group, i) => (
+            <div key={i} className="relative">
+              <span
+                className="absolute left-1/2 w-px bg-axis"
+                style={{
+                  bottom: y(Math.min(group.predicted, group.actual)),
+                  height: y(Math.abs(group.predicted - group.actual)),
+                }}
+              />
+              <span
+                className="absolute left-1/2 h-4 w-4 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-axis bg-page"
+                style={{ bottom: y(group.predicted) }}
+              />
+              <span
+                className="absolute left-1/2 h-2.5 w-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent"
+                style={{ bottom: y(group.actual) }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
+        <span className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-full border-2 border-axis" aria-hidden /> Predicted
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden /> What happened
+        </span>
+      </div>
+      <details className="mt-4 text-sm">
+        <summary className="w-fit cursor-pointer text-muted transition-colors hover:text-ink">Show as table</summary>
+        <table className="mt-2 tabular-nums">
+          <thead className="text-left text-muted">
+            <tr>
+              <th className="pr-6 font-normal">Group</th>
+              <th className="pr-6 text-right font-normal">Predicted</th>
+              <th className="text-right font-normal">Happened</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((group, i) => (
+              <tr key={i}>
+                <td className="pr-6">{i + 1}</td>
+                <td className="pr-6 text-right">{pct(group.predicted)}</td>
+                <td className="text-right">{pct(group.actual)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
+}
+
+/** The chosen day at every location. Picking one filters the schedule above. */
+function Locations({
+  triage,
+  places,
+  place,
+  showRate,
+  onPick,
+}: {
+  triage: Triage;
+  places: string[];
+  place: string;
+  showRate: number;
+  onPick: (place: string) => void;
+}) {
+  return (
+    <section>
+      <h2 className={`${title} px-1 pt-10 pb-5`}>
+        Every location, {day(triage.date, { weekday: "long", month: "long", day: "numeric" })}
+      </h2>
+      <div className="grid gap-4 md:grid-cols-3">
+        {places.map((name) => {
+          const clinicians = triage.clinicians.filter((c) => c.location_id === name);
+          const slots = clinicians.flatMap((c) => c.slots);
+          const { before, after } = expected(slots, showRate);
+          const chosen = name === place;
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={chosen}
+              onClick={() => onPick(name)}
+              className={`rounded-2xl p-5 text-left transition duration-300 hover:-translate-y-0.5 sm:p-6 ${chosen ? "night glow" : "paper lift"}`}
+            >
+              <span className="flex items-baseline justify-between">
+                <span className="text-lg font-[450] tracking-[-0.03em]">{name}</span>
+                <span className="text-sm text-muted">{clinicians.length} therapists</span>
+              </span>
+              <span className="mt-5 flex items-baseline gap-2.5 tabular-nums">
+                <span className="text-3xl font-[450] tracking-[-0.045em]">{after.toFixed(1)}</span>
+                <span className="text-sm font-medium text-accent">+{(after - before).toFixed(1)}</span>
+              </span>
+              <span className="mt-0.5 block text-sm text-muted">expected visits, {slots.length} booked</span>
+              <span className="relative mt-4 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                <span
+                  className="absolute inset-y-0 left-0 bg-accent transition-[width] duration-700"
+                  style={{ width: pct(Math.min(1, after / slots.length)) }}
+                />
+                <span
+                  className="absolute inset-y-0 left-0 bg-ink transition-[width] duration-700"
+                  style={{ width: pct(before / slots.length) }}
+                />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+const RULES = [
+  { rule: "Follow-ups only", why: "An initial evaluation is never double-booked." },
+  { rule: "20% risk or more", why: "Slots likely to be kept are left alone." },
+  { rule: "Two a day at most", why: "Per therapist, and never back to back." },
+  { rule: "Overtime under 10%", why: "And at most a 5% chance of ever running 90+ minutes behind." },
+];
 
 function TriageTable({ clinicians }: { clinicians: Triage["clinicians"] }) {
   const head = "pb-3 pr-4 align-bottom font-normal sm:pr-6 sm:whitespace-nowrap";
@@ -192,10 +342,11 @@ export default function Dashboard() {
   const [triageError, setTriageError] = useState("");
   const [asList, setAsList] = useState(false);
   const [place, setPlace] = useState("L1");
+  const [playerId, setPlayerId] = useState("");
 
   useEffect(() => {
     const request = new AbortController();
-    get<Summary>("/api/summary", request.signal)
+    get<Summary>(SUMMARY_URL, request.signal)
       .then((s) => {
         setSummary(s);
         setVisitValue(String(s.default_visit_value));
@@ -209,7 +360,7 @@ export default function Dashboard() {
     setTriageError("");
     if (!date) return setTriage(null);
     const request = new AbortController();
-    get<Triage>(`/api/triage?date=${date}`, request.signal)
+    get<Triage>(triageUrl(date), request.signal)
       .then(setTriage)
       .catch((e: Error) => {
         if (request.signal.aborted) return;
@@ -221,6 +372,9 @@ export default function Dashboard() {
 
   const places = [...new Set(triage?.clinicians.map((c) => c.location_id))].sort();
   const shown = triage?.clinicians.filter((c) => !place || c.location_id === place) ?? [];
+  const crew = shown.slice(0, 4);
+  const player =
+    crew.find((c) => c.clinician_id === playerId) ?? crew.find((c) => c.slots.some((s) => s.double_book)) ?? crew[0];
   const value = Number(visitValue);
   const validValue = visitValue.trim() !== "" && Number.isFinite(value) && value >= 0;
   const revenue = useTween(summary && validValue ? summary.completed_visits * value : 0, 900);
@@ -413,7 +567,51 @@ export default function Dashboard() {
                   {!date && <p className="mt-8 text-muted">Choose a date.</p>}
                   {date && !triage && !triageError && <p className="mt-8 text-muted">Loading…</p>}
                 </section>
-                <WeeklyChart weekly={summary.weekly} />
+                {triage && (
+                  <Locations
+                    triage={triage}
+                    places={places}
+                    place={place}
+                    showRate={summary.completed_visits / summary.added_bookings}
+                    onPick={setPlace}
+                  />
+                )}
+
+                {player && triage && (
+                  <section className="tint rounded-2xl p-5 sm:p-7">
+                    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+                      <div>
+                        <h2 className={title}>Play out the day</h2>
+                        <p className="mt-2 text-pretty text-muted">Mark who came. See how late the therapist runs.</p>
+                      </div>
+                      <Switch
+                        label="Therapist"
+                        options={crew.map((c) => c.clinician_id)}
+                        chosen={crew.indexOf(player)}
+                        onChange={(i) => setPlayerId(crew[i].clinician_id)}
+                      />
+                    </div>
+                    <PlayDay key={triage.date + player.clinician_id} clinician={player} align="left" />
+                  </section>
+                )}
+
+                <h2 className={`${title} px-1 pt-10 pb-1`}>Across two months</h2>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <WeeklyChart weekly={summary.weekly} />
+                  <Calibration groups={summary.calibration} />
+                </div>
+
+                <section className="night glow rounded-2xl p-5 sm:p-7">
+                  <h2 className={title}>The rules behind every suggestion</h2>
+                  <dl className="mt-7 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+                    {RULES.map(({ rule, why }) => (
+                      <div key={rule} className="border-t border-axis pt-4">
+                        <dt className="text-base font-medium tracking-[-0.015em]">{rule}</dt>
+                        <dd className="mt-1 text-sm leading-relaxed text-pretty text-muted">{why}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
               </>
             )}
           </div>
