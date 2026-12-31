@@ -67,16 +67,16 @@ export default function About() {
           <div className="mt-10 grid h-[17rem] grid-rows-1 grid-cols-[1fr_2.1fr] gap-3 sm:h-[24rem] sm:gap-4 lg:h-[min(27rem,48svh)]">
             <div className="overflow-clip rounded-2xl">
               <img
-                src="/media/shoulder.jpg"
-                alt="A therapist guides a patient's shoulder"
-                className="ease-back h-full w-full object-cover object-[52%_30%]"
+                src="/media/stretch.jpg"
+                alt="A therapist stretches a patient's leg on a treatment table"
+                className="ease-back h-full w-full object-cover object-[50%_38%]"
               />
             </div>
             <div className="overflow-clip rounded-2xl">
               <img
-                src="/media/table.jpg"
-                alt="A therapist treats a patient on a treatment table"
-                className="ease-back h-full w-full object-cover object-[50%_42%]"
+                src="/media/band.jpg"
+                alt="A patient pulls an exercise band while a therapist guides her arm"
+                className="ease-back h-full w-full object-cover object-[50%_35%]"
               />
             </div>
           </div>
@@ -199,8 +199,8 @@ export default function About() {
         </section>
 
         <section className="tint">
-          <div className={`${shell} grid items-center gap-x-20 gap-y-9 py-16 sm:py-20 md:grid-cols-[19rem_1fr]`}>
-            <div className="portrait lift aspect-[4/5] max-w-[19rem] overflow-clip rounded-2xl">
+          <div className={`${shell} grid items-start gap-x-14 gap-y-7 py-16 sm:py-20 md:grid-cols-[11rem_1fr]`}>
+            <div className="portrait lift aspect-[4/5] w-36 md:w-44 overflow-clip rounded-2xl">
               <img src="/media/caleb.jpg" alt="Caleb Kim" className="h-full w-full object-cover object-top" />
             </div>
             <div>
