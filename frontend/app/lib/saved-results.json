@@ -1,0 +1,210 @@
+{
+  "summary": {
+    "completed_visits": 522,
+    "overtime_rate": 0.03253796095444685,
+    "behind_45_rate": 0.6854663774403471,
+    "behind_90_rate": 0.0021691973969631237,
+    "default_visit_value": 100.0
+  },
+  "clinicians": [
+    {
+      "clinician_id": "C02",
+      "location_id": "L2",
+      "overtime_before": 0.0,
+      "overtime_after": 0.0,
+      "slots": [
+        {
+          "appointment_id": "A025433",
+          "start_time": "08:00",
+          "visit_type": "follow_up",
+          "risk": 0.20175438596491227,
+          "double_book": true
+        },
+        {
+          "appointment_id": "A025445",
+          "start_time": "08:45",
+          "visit_type": "follow_up",
+          "risk": 0.25,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025456",
+          "start_time": "09:30",
+          "visit_type": "follow_up",
+          "risk": 0.4329896907216495,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025468",
+          "start_time": "10:15",
+          "visit_type": "follow_up",
+          "risk": 0.12824207492795392,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025491",
+          "start_time": "13:00",
+          "visit_type": "follow_up",
+          "risk": 0.24242424242424243,
+          "double_book": true
+        },
+        {
+          "appointment_id": "A025514",
+          "start_time": "14:30",
+          "visit_type": "follow_up",
+          "risk": 0.12824207492795392,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025526",
+          "start_time": "15:15",
+          "visit_type": "initial_eval",
+          "risk": 0.20175438596491227,
+          "double_book": false
+        }
+      ]
+    },
+    {
+      "clinician_id": "C06",
+      "location_id": "L3",
+      "overtime_before": 0.0,
+      "overtime_after": 0.08435953229056764,
+      "slots": [
+        {
+          "appointment_id": "A025437",
+          "start_time": "08:00",
+          "visit_type": "follow_up",
+          "risk": 0.3485342019543974,
+          "double_book": true
+        },
+        {
+          "appointment_id": "A025448",
+          "start_time": "08:45",
+          "visit_type": "follow_up",
+          "risk": 0.20175438596491227,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025460",
+          "start_time": "09:30",
+          "visit_type": "follow_up",
+          "risk": 0.31601731601731603,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025472",
+          "start_time": "10:15",
+          "visit_type": "follow_up",
+          "risk": 0.17666666666666667,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025483",
+          "start_time": "11:00",
+          "visit_type": "follow_up",
+          "risk": 0.17666666666666667,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025495",
+          "start_time": "13:00",
+          "visit_type": "follow_up",
+          "risk": 0.17666666666666667,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025505",
+          "start_time": "13:45",
+          "visit_type": "follow_up",
+          "risk": 0.20175438596491227,
+          "double_book": true
+        },
+        {
+          "appointment_id": "A025517",
+          "start_time": "14:30",
+          "visit_type": "follow_up",
+          "risk": 0.17666666666666667,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025537",
+          "start_time": "16:00",
+          "visit_type": "initial_eval",
+          "risk": 0.20175438596491227,
+          "double_book": false
+        }
+      ]
+    },
+    {
+      "clinician_id": "C10",
+      "location_id": "L1",
+      "overtime_before": 0.0,
+      "overtime_after": 0.0,
+      "slots": [
+        {
+          "appointment_id": "A025441",
+          "start_time": "08:00",
+          "visit_type": "initial_eval",
+          "risk": 0.3485342019543974,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025454",
+          "start_time": "09:00",
+          "visit_type": "follow_up",
+          "risk": 0.12824207492795392,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025466",
+          "start_time": "09:45",
+          "visit_type": "follow_up",
+          "risk": 0.13541666666666666,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025478",
+          "start_time": "10:30",
+          "visit_type": "follow_up",
+          "risk": 0.3485342019543974,
+          "double_book": true
+        },
+        {
+          "appointment_id": "A025489",
+          "start_time": "11:15",
+          "visit_type": "follow_up",
+          "risk": 0.19008264462809918,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025499",
+          "start_time": "13:00",
+          "visit_type": "follow_up",
+          "risk": 0.12824207492795392,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025509",
+          "start_time": "13:45",
+          "visit_type": "follow_up",
+          "risk": 0.5833333333333334,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025520",
+          "start_time": "14:30",
+          "visit_type": "follow_up",
+          "risk": 0.12824207492795392,
+          "double_book": false
+        },
+        {
+          "appointment_id": "A025540",
+          "start_time": "16:00",
+          "visit_type": "follow_up",
+          "risk": 0.20175438596491227,
+          "double_book": false
+        }
+      ]
+    }
+  ]
+}

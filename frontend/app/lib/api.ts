@@ -1,0 +1,45 @@
+/** Types and helpers shared by the landing page and the dashboard. */
+
+export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+
+export type Week = { week_start: string; recovered_visits: number; clinic_days: number };
+
+export type Summary = {
+  added_bookings: number;
+  completed_visits: number;
+  clinician_days: number;
+  double_booked_days: number;
+  overtime_rate: number;
+  overtime_predicted: number;
+  behind_45_rate: number;
+  behind_90_rate: number;
+  brier_model: number;
+  brier_base_rate: number;
+  max_overtime_risk: number;
+  default_visit_value: number;
+  dates: string[];
+  weekly: Week[];
+};
+
+export type Slot = {
+  appointment_id: string;
+  start_time: string;
+  visit_type: string;
+  risk: number;
+  double_book: boolean;
+};
+
+export type Triage = {
+  date: string;
+  clinicians: {
+    clinician_id: string;
+    location_id: string;
+    overtime_before: number;
+    overtime_after: number;
+    slots: Slot[];
+  }[];
+};
+
+export const pct = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+export const usd = (x: number) =>
+  x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });

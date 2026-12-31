@@ -1,26 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
-  --page: #f9f9f9;
-  --surface: #ffffff;
-  --ink: #191919;
-  --muted: #666666;
-  --line: #e7e7e7;
-  --axis: #c2c2c2;
-  --series: #257de0;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0b0b0b;
-    --surface: #191919;
-    --ink: #efefef;
-    --muted: #9c9c9c;
-    --line: #303030;
-    --axis: #474747;
-    --series: #338ced;
-  }
+  color-scheme: light;
+  --page: #ffffff;
+  --surface: #f5f6f7;
+  --ink: #101418;
+  --muted: #5a6169;
+  --line: #e3e5e8;
+  --axis: #b9bec4;
+  --accent: #1b64be; /* means one thing on both pages: capacity Cilas adds */
 }
 
 @theme inline {
@@ -29,11 +17,74 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-series: var(--series);
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-axis: var(--axis);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 body {
   background: var(--page);
   color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--page);
+}
+
+.slider {
+  appearance: none;
+  height: 24px;
+  background: linear-gradient(var(--ink), var(--ink)) left / var(--filled) 2px no-repeat,
+    linear-gradient(var(--axis), var(--axis)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--page);
+}
+.slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--page);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The one piece of motion: double-books settle under their slots once, on load. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .settle {
+    animation: settle 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms both;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
