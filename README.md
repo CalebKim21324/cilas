@@ -4,7 +4,9 @@
 
 Cilas forecasts no-shows at physical therapy clinics two days ahead. It shows the front desk who to call, which slots to fill, and when a double-book is worth it.
 
-![Cilas](docs/cover.png)
+**[Live site](https://cilas.vercel.app)** | **[Try the demo](https://cilas.vercel.app/demo)**
+
+[![Cilas](docs/cover.png)](https://cilas.vercel.app)
 
 > A working prototype and portfolio project. Everything here runs on computer-generated schedules. No clinic has used it, and it holds no patient data.
 
