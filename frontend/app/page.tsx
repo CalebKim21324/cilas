@@ -1,29 +1,16 @@
-import Link from "next/link";
+import type { CSSProperties } from "react";
 import { DayStrip } from "./day-strip";
-import { pct, usd } from "./lib/api";
-import { loadResults, type Results } from "./lib/results";
+import { HeroVideo } from "./hero-video";
+import { clock, pct, usd } from "./lib/api";
+import { loadResults } from "./lib/results";
 import saved from "./lib/saved-results.json";
+import { Reasons } from "./reasons";
 import { RoiTeaser } from "./roi-teaser";
-import { Steps } from "./steps";
-import { Figure, heading, shell, SiteFooter, SiteHeader, SyntheticBadge, textLink } from "./ui";
+import { Story } from "./story";
+import { CountUp } from "./tween";
+import { DemoButton, Figure, heading, QuietButton, shell, SiteFooter, SyntheticBadge } from "./ui";
 
 export const dynamic = "force-dynamic"; // read the backtest on each request, never at build time
-
-const REASONS = [
-  {
-    title: "Forecast, don't just nudge",
-    body: "Reminders can't tell you which slots will open up. Cilas scores every slot 48 hours out.",
-  },
-  {
-    title: "No EHR integration needed",
-    body: "It runs on zero-PHI operational metadata. No names, dates of birth or phone numbers.",
-  },
-  {
-    id: "math",
-    title: "Mathematically bounded risk",
-    body: "Every recommendation keeps predicted overtime risk under 10% for each clinician's day, holds the predicted risk of running 90+ minutes behind to 5%, and never double-books back to back.",
-  },
-];
 
 /** The whole backtest as a picture. Drawn from the results by scripts/save_results.py. */
 function Field() {
@@ -33,136 +20,161 @@ function Field() {
   return (
     <figure>
       <div
-        className="relative h-[22rem] overflow-hidden sm:h-[28rem]"
+        className="stage"
         role="img"
-        aria-label={`${count(slots)} booked slots drawn as tiles, with ${count(added)} double-books in blue`}
+        aria-label={`${count(slots)} booked slots drawn as tiles, with ${count(added)} suggested second patients highlighted`}
       >
-        <img src="/field-booked.svg" alt="" className={image} />
-        <img src="/field-added.svg" alt="" className={`${image} fill-in`} />
+        <div className="plane relative h-[18rem] overflow-clip sm:h-[26rem]">
+          <img src="/field-booked.svg" alt="" className={image} />
+          <div className={`${image} field-added fill-in`} />
+        </div>
       </div>
       <figcaption className={`${shell} flex flex-wrap justify-between gap-x-10 gap-y-2 py-6 text-sm text-muted`}>
         <span>
-          Every booked slot in a synthetic backtest: {count(slots)} slots, {clinicians} clinicians, {days} days.
+          {count(slots)} appointments. {clinicians} therapists. {days} days.
         </span>
         <span className="flex items-center gap-2.5">
           <span className="h-3 w-3 rounded-[2px] bg-accent" aria-hidden />
-          {count(added)} recommended double-books
+          {count(added)} second patients suggested
         </span>
       </figcaption>
-    </figure>
-  );
-}
-
-function Preview({ live, summary, clinicians }: Results) {
-  return (
-    <figure className="rounded-xl bg-surface p-5 sm:p-8">
-      <figcaption className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-lg font-medium tracking-[-0.02em]">Wednesday, November 12</span>
-        <SyntheticBadge>Synthetic data backtest</SyntheticBadge>
-      </figcaption>
-      <div className="mt-7">
-        <DayStrip clinicians={clinicians} />
-      </div>
-      <p className="mt-2 max-w-2xl text-sm text-muted">
-        Each block is a booked slot. The darker it is, the likelier a no-show or late cancel. Blue marks a follow-up
-        cleared to double-book.
-      </p>
-      <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-7 lg:grid-cols-4">
-        <Figure value={summary.completed_visits.toLocaleString("en-US")} label="Recovered visits" />
-        <Figure value={usd(summary.completed_visits * summary.default_visit_value)} label="Gross recovered revenue" />
-        <Figure value={pct(summary.overtime_rate)} label="Realized overtime" />
-        <Figure value={pct(summary.behind_90_rate)} label="Ever 90+ min behind" />
-      </dl>
-      <p className="mt-7 max-w-3xl text-sm text-pretty text-muted">
-        Two months of held-out days, at {usd(summary.default_visit_value)} per visit before costs. Overtime and delays
-        are measured on double-booked clinician-days. Shorter delays are common: on {pct(summary.behind_45_rate)} of
-        those days, the clinician ran 45+ minutes behind at some point.
-        {!live && " Showing saved results."}
-      </p>
     </figure>
   );
 }
 
 export default async function Landing() {
-  const results = await loadResults();
-  const { summary, clinicians } = results;
+  const { live, summary, clinicians } = await loadResults();
   const example = clinicians.find((c) => c.clinician_id === "C06") ?? clinicians[0];
+  const extra = example.slots.filter((slot) => slot.double_book).at(-1);
+  const wait = (ms: number) => ({ "--wait": `${ms}ms` }) as CSSProperties;
   return (
     <>
-      <SiteHeader />
       <main>
-        <section className="night overflow-hidden">
-          <div className={`${shell} pt-14 pb-14 sm:pt-20 sm:pb-16`}>
-            <p className="text-muted">Built for multi-location Physical Therapy</p>
-            <h1 className="mt-5 text-[clamp(2.625rem,5.7vw,4.75rem)] leading-[1.02] font-[450] tracking-[-0.05em]">
+        <section className="night relative flex min-h-svh flex-col justify-end overflow-clip">
+          <HeroVideo />
+          <div className={`${shell} hero-copy relative w-full pt-28 pb-20 sm:pb-24`}>
+            <p className="settle">Built for multi-location Physical Therapy</p>
+            <h1
+              className="settle mt-4 text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.03] font-[450] tracking-[-0.05em]"
+              style={wait(120)}
+            >
               <span className="block text-balance">Fill the holes in your schedule. </span>
               <span className="block text-balance">Without burning out your clinicians.</span>
             </h1>
-            <div className="mt-8 grid items-end gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,40rem)_1fr]">
-              <p className="text-lg leading-relaxed text-pretty text-muted">
-                Dynamic capacity and no-show intelligence for outpatient clinics. No EHR integration needed. Forecast
-                risk 48 hours out and safely <span className="whitespace-nowrap">double-book</span>{" "}
-                <span className="whitespace-nowrap">follow-up</span> slots, with predicted overtime risk under 10%.
-              </p>
-              <div className="flex flex-wrap items-center gap-x-7 gap-y-4 lg:justify-end">
-                <Link
-                  href="/demo"
-                  className="rounded-md bg-ink px-5 py-3 font-medium text-page transition-colors hover:bg-accent"
-                >
-                  Launch Interactive Demo
-                </Link>
-                <a href="#how-it-works" className={textLink}>
-                  How it works
-                </a>
-              </div>
+            <p className="settle mt-6 max-w-[30rem] leading-relaxed text-pretty sm:text-lg" style={wait(240)}>
+              Cilas predicts likely no-shows two days ahead, and shows where a second booking is safe.
+            </p>
+            <div className="settle mt-8 flex flex-wrap items-center gap-3" style={wait(360)}>
+              <DemoButton />
+              <QuietButton href="#how-it-works">See how it works</QuietButton>
             </div>
           </div>
-          <Field />
         </section>
 
-        <section className={`${shell} pt-24 sm:pt-36`}>
-          <div className="grid items-end gap-x-16 gap-y-4 lg:grid-cols-2">
-            <h2 className={heading}>Now look at one day</h2>
-            <p className="max-w-lg leading-relaxed text-pretty text-muted lg:justify-self-end">
-              Three clinicians from the same backtest. Open gaps and likely no-shows create slack, and Cilas only
-              double-books where there should be enough of it.
-            </p>
-          </div>
-          <div className="mt-10 sm:mt-14">
-            <Preview {...results} />
-          </div>
-        </section>
-
-        <section className={`${shell} grid gap-x-16 gap-y-12 py-24 sm:py-36 lg:grid-cols-[1fr_1.6fr]`}>
-          <h2 className={heading}>Why reminders aren&apos;t enough</h2>
-          <div>
-            {REASONS.map((reason, i) => (
-              <div
-                key={reason.title}
-                id={reason.id}
-                className={`grid scroll-mt-24 gap-x-10 gap-y-2 sm:grid-cols-[1fr_1.5fr] ${i ? "mt-8 border-t border-line pt-8" : "lg:pt-2.5"}`}
-              >
-                <h3 className="text-lg font-medium tracking-[-0.02em]">{reason.title}</h3>
-                <p className="leading-relaxed text-pretty text-muted">{reason.body}</p>
+        <section className="relative z-[1] -mt-7 rounded-t-[1.75rem] bg-page">
+          <div className={`${shell} grid items-center gap-x-20 gap-y-12 py-20 sm:py-28 lg:grid-cols-2`}>
+            <div>
+              <h2 className={`${heading} sharpen`}>
+                A no-show is time you can&apos;t get back.{" "}
+                <span className="text-muted">The therapist is there. The patient isn&apos;t.</span>
+              </h2>
+              <p className="mt-5 max-w-md leading-relaxed text-pretty text-muted">
+                Leave the gap, or double-book and hope? Cilas replaces the guess with a forecast.
+              </p>
+            </div>
+            <div className="relative">
+              <div className="lift aspect-[4/3] overflow-clip rounded-2xl">
+                <img
+                  src="/media/shoulder.jpg"
+                  alt="A therapist works on a patient's shoulder in a sunlit room"
+                  className="ease-back h-full w-full object-cover"
+                />
               </div>
-            ))}
+              {extra && (
+                <div className="glass float absolute -bottom-6 left-4 flex items-center gap-4 rounded-xl p-4 pr-6 text-sm sm:-left-8">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent font-medium text-page">+1</span>
+                  <span>
+                    <span className="block font-medium">Second patient added</span>
+                    <span className="text-muted">Wednesday, {clock(extra.start_time)}</span>
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
         <section id="how-it-works" className="scroll-mt-16 bg-surface">
-          <div className={`${shell} py-24 sm:py-36`}>
-            <h2 className={heading}>How it works</h2>
-            <p className="mt-4 max-w-lg leading-relaxed text-pretty text-muted">
-              The same day for clinician {example.clinician_id}, from raw export to a decision.
+          <div className={`${shell} pt-20 pb-10 sm:pt-28 sm:pb-14`}>
+            <h2 className={`${heading} sharpen`}>Three steps to a fuller day</h2>
+            <p className="mt-3 max-w-xl leading-relaxed text-pretty text-muted">
+              One therapist, {example.slots.length} patients. Who won&apos;t make it?
             </p>
-            <div className="mt-14 sm:mt-20">
-              <Steps clinician={example} limit={summary.max_overtime_risk} />
+            <div className="mt-10">
+              <Story clinician={example} limit={summary.max_overtime_risk} />
             </div>
           </div>
         </section>
 
-        <section className="blue">
-          <div className={`${shell} py-24 sm:py-36`}>
+        <section className={`${shell} py-20 sm:py-28`}>
+          <h2 className={`${heading} sharpen`}>Same day. More patients seen.</h2>
+          <p className="mt-3 max-w-xl leading-relaxed text-pretty text-muted">
+            Three therapists, one Wednesday. Watch what Cilas adds.
+          </p>
+          <div className="mt-10">
+            <DayStrip
+              clinicians={clinicians}
+              showRate={summary.completed_visits / saved.field.added}
+              visitValue={summary.default_visit_value}
+              limit={summary.max_overtime_risk}
+            />
+          </div>
+        </section>
+
+        <section id="math" className={`${shell} scroll-mt-28 pb-20 sm:pb-28`}>
+          <h2 className={`${heading} sharpen mb-10 max-w-2xl sm:mb-12`}>Fuller days, with limits.</h2>
+          <Reasons slots={example.slots} />
+        </section>
+
+        <section id="results" className="night glow relative scroll-mt-16 overflow-clip">
+          <div className={`${shell} pt-20 pb-6 sm:pt-28 sm:pb-8`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+              <h2 className={`${heading} sharpen max-w-2xl`}>Tested on two months it had never seen.</h2>
+              <SyntheticBadge>Synthetic data backtest</SyntheticBadge>
+            </div>
+            <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-9 sm:mt-16 lg:grid-cols-4">
+              <Figure
+                value={<CountUp value={summary.completed_visits} format="count" />}
+                label="Recovered visits"
+                note="Extra patients seen"
+              />
+              <Figure
+                value={<CountUp value={summary.completed_visits * summary.default_visit_value} format="usd" />}
+                label="Gross recovered revenue"
+                note={`At ${usd(summary.default_visit_value)} per visit, before costs`}
+              />
+              <Figure
+                value={<CountUp value={summary.overtime_rate} format="pct" />}
+                label="Realized overtime"
+                note="Of double-booked days"
+              />
+              <Figure
+                value={<CountUp value={summary.behind_90_rate} format="pct" />}
+                label="Ever 90+ min behind"
+                note="Of double-booked days"
+              />
+            </dl>
+            <p className="mt-10 max-w-4xl text-sm leading-relaxed text-pretty text-muted">
+              Shorter delays are common: on {pct(summary.behind_45_rate)} of those days, the clinician ran 45+ minutes
+              behind at some point. Real clinics will differ.
+              {!live && " Showing saved results."}
+            </p>
+          </div>
+          <Field />
+        </section>
+
+        <section className="brand relative overflow-clip">
+          <div className="field-ghost absolute inset-0" aria-hidden />
+          <div className={`${shell} relative py-20 sm:py-28`}>
             <RoiTeaser visits={summary.completed_visits} defaultValue={summary.default_visit_value} />
           </div>
         </section>

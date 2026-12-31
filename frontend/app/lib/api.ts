@@ -43,3 +43,8 @@ export type Triage = {
 export const pct = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
 export const usd = (x: number) =>
   x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+/** "13:45" as "1:45 pm". */
+export const clock = (time: string) => {
+  const hour = Number(time.slice(0, 2));
+  return `${hour % 12 || 12}${time.slice(2, 5)} ${hour < 12 ? "am" : "pm"}`;
+};
