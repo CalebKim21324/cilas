@@ -1,0 +1,3 @@
+/** Where the site lives. Vercel provides its production address at build time. */
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+export const SITE_URL = host ? `https://${host}` : "http://localhost:3000";

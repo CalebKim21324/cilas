@@ -83,6 +83,9 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
+/** Where an interested clinic can reach Caleb. */
+export const CONTACT = "https://www.linkedin.com/in/caleb-kim04/";
+
 const FOOTER = [
   {
     title: "Product",
@@ -99,6 +102,8 @@ const FOOTER = [
     title: "Cilas",
     links: [
       { href: "/about", label: "About" },
+      { href: CONTACT, label: "Contact" },
+      { href: "/privacy", label: "Privacy" },
       { href: "https://github.com/CalebKim21324/cilas", label: "Source code" },
       { href: "https://kimcaleb.com", label: "Caleb Kim" },
     ],

@@ -11,7 +11,7 @@ import { Calculator } from "./calculator";
 import { Skyline } from "./skyline";
 import { Story } from "./story";
 import { CountUp } from "./tween";
-import { DemoButton, heading, QuietButton, shell, SiteFooter, SyntheticBadge, Words } from "./ui";
+import { CONTACT, DemoButton, heading, QuietButton, shell, SiteFooter, SyntheticBadge, Words } from "./ui";
 
 const count = (n: number) => n.toLocaleString("en-US");
 const band = `${shell} py-16 sm:py-20`;
@@ -297,6 +297,15 @@ export default function Landing() {
               Open a synthetic clinic and look through its days.
             </p>
             <DemoButton />
+            <p className="mt-6 text-sm text-muted">
+              Run a clinic?{" "}
+              <a
+                href={CONTACT}
+                className="font-medium text-ink underline decoration-axis underline-offset-4 transition-colors hover:decoration-ink"
+              >
+                Talk to Caleb
+              </a>
+            </p>
           </div>
         </section>
       </main>
