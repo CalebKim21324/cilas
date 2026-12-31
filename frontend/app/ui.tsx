@@ -5,8 +5,6 @@ import { type CSSProperties, Fragment } from "react";
 
 export const shell = "mx-auto max-w-[76rem] px-5 sm:px-8";
 export const heading = "text-[1.625rem] leading-[1.14] font-[450] tracking-[-0.04em] text-balance sm:text-[2rem]";
-export const textLink =
-  "font-medium underline decoration-axis decoration-1 underline-offset-[6px] transition-colors hover:decoration-ink";
 
 /** A heading that comes into focus word by word as it scrolls in. */
 export function Words({ children }: { children: string }) {
@@ -90,8 +88,10 @@ const FOOTER = [
     title: "Product",
     links: [
       { href: "/#how-it-works", label: "How it works" },
-      { href: "/#math", label: "Safety" },
+      { href: "/#math", label: "Safety limits" },
       { href: "/#results", label: "Results" },
+      { href: "/#cost", label: "Calculator" },
+      { href: "/#questions", label: "Questions" },
       { href: "/demo", label: "Live demo" },
     ],
   },

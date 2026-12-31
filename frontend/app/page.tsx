@@ -185,7 +185,7 @@ export default function Landing() {
           </DayStrip>
         </section>
 
-        <section className="bg-surface">
+        <section id="both" className="bg-surface">
           <div className={`${band} text-center`}>
             <h2 className={heading}>
               <Words>What if both patients show up?</Words>

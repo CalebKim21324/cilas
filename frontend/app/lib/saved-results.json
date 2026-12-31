@@ -2,6 +2,7 @@
   "summary": {
     "completed_visits": 522,
     "overtime_rate": 0.03253796095444685,
+    "overtime_predicted": 0.023087888201046947,
     "behind_45_rate": 0.6854663774403471,
     "behind_90_rate": 0.0021691973969631237,
     "max_overtime_risk": 0.1,

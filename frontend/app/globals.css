@@ -40,6 +40,10 @@
 .glass {
   background: color-mix(in srgb, var(--deep) 78%, transparent);
   backdrop-filter: blur(14px) saturate(1.5);
+  transition: background-color 300ms ease;
+}
+.glass-open {
+  background: color-mix(in srgb, var(--deep) 95%, transparent);
 }
 .paper {
   background: var(--page);
@@ -277,10 +281,6 @@ body {
 .portrait img {
   filter: grayscale(1) contrast(1.08) brightness(1.12);
   mix-blend-mode: multiply;
-}
-.portrait figcaption {
-  padding-top: 6rem;
-  background: linear-gradient(transparent, var(--tint) 62%);
 }
 
 /* The added patients, as a stencil so they take the accent colour. */

@@ -2,23 +2,45 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "./ui";
 
-const LINKS = [
-  { href: "/#how-it-works", label: "How it works", icon: "M2 4h7M2 8h12M2 12h4M12 2v4M9 10v4" },
+const PRODUCT = [
+  {
+    href: "/#how-it-works",
+    label: "How it works",
+    note: "Forecast, check, suggest",
+    icon: "M2 4h7M2 8h12M2 12h4M12 2v4M9 10v4",
+  },
+  {
+    href: "/#both",
+    label: "If both show up",
+    note: "Play out a real day",
+    icon: "M5.5 7.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM1 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.5 2.7a2.5 2.5 0 010 4.6M12 9.8c1.8.5 3 1.8 3 3.7",
+  },
   {
     href: "/#math",
-    label: "Safety",
+    label: "Safety limits",
+    note: "What Cilas won't suggest",
     icon: "M8 1.5l5.5 2v4c0 3.4-2.3 5.8-5.5 7-3.2-1.2-5.5-3.6-5.5-7v-4zM5.7 8l1.7 1.7 3-3.2",
   },
-  { href: "/#results", label: "Results", icon: "M2 14h12M4 11V8M8 11V3M12 11V6" },
-  { href: "/about", label: "About", icon: "M8 7.5v3.5M8 5v.01M8 14.5a6.5 6.5 0 100-13 6.5 6.5 0 000 13z" },
+  {
+    href: "/#questions",
+    label: "Questions",
+    note: "Data, reminders, accuracy",
+    icon: "M2 3h12v8.5H8.5L5 14.5v-3H2zM5 6.2h6M5 8.6h3.5",
+  },
+];
+const LINKS = [
+  { href: "/#results", label: "Results" },
+  { href: "/#cost", label: "Calculator" },
+  { href: "/about", label: "About" },
 ];
 
-/** Floating glass bar. Marks the section or page you're on. */
+/** Floating glass bar that opens downward into its own menu. Marks the section or page you're on. */
 export function SiteHeader() {
   const path = usePathname();
+  const nav = useRef<HTMLElement>(null);
   const [section, setSection] = useState("");
   const [open, setOpen] = useState(false);
 
@@ -41,57 +63,70 @@ export function SiteHeader() {
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    addEventListener("keydown", close);
-    return () => removeEventListener("keydown", close);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const outside = (e: Event) => nav.current?.contains(e.target as Node) || setOpen(false);
+    addEventListener("keydown", key);
+    addEventListener("pointerdown", outside);
+    addEventListener("focusin", outside);
+    return () => {
+      removeEventListener("keydown", key);
+      removeEventListener("pointerdown", outside);
+      removeEventListener("focusin", outside);
+    };
   }, [open]);
 
-  const links = LINKS.map(({ href, label, icon }) => {
-    const active = href === path || href === section;
-    return (
-      <Link
-        key={href}
-        href={href}
-        onClick={() => setOpen(false)}
-        aria-current={active ? (href === path ? "page" : "location") : undefined}
-        className={`group relative flex items-center gap-2 rounded-lg px-3 py-3 transition-colors duration-300 md:py-2 ${active ? "bg-ink/10 text-ink" : "text-muted hover:bg-ink/5 hover:text-ink"}`}
-      >
-        <svg
-          viewBox="0 0 16 16"
-          className={`h-3.5 w-3.5 transition-colors duration-300 ${active ? "text-accent" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d={icon} />
-        </svg>
-        {label}
-        <span
-          className={`absolute bottom-0.5 left-1/2 hidden h-0.5 w-4 -translate-x-1/2 rounded-full bg-accent transition-transform duration-300 md:block ${active ? "" : "scale-x-0"}`}
-          aria-hidden
-        />
-      </Link>
-    );
+  const isActive = (href: string) => href === path || href === section;
+  const link = (href: string) => ({
+    href,
+    onClick: () => setOpen(false),
+    "aria-current": isActive(href) ? (href === path ? ("page" as const) : ("location" as const)) : undefined,
   });
+  const top = (active: boolean) =>
+    `rounded-lg px-3 py-2 transition-colors duration-300 hover:text-ink ${active ? "bg-ink/10 text-ink" : "text-ink/75"}`;
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-20 px-3 sm:top-4">
       <nav
+        ref={nav}
         aria-label="Main"
-        className="glass pointer-events-auto mx-auto max-w-md rounded-xl border border-ink/12 p-1.5 text-sm md:w-fit md:max-w-none"
+        onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+        className={`glass pointer-events-auto mx-auto max-w-md rounded-2xl p-1.5 text-sm tracking-[-0.01em] ring-1 ring-ink/10 md:w-fit md:max-w-none ${open ? "glass-open" : ""}`}
       >
-        <div className="flex items-center gap-1">
-          <Wordmark className="px-2.5 text-[1.0625rem]" />
-          <span className="mx-1.5 hidden h-4 w-px bg-ink/15 md:block" aria-hidden />
-          <div className="hidden items-center gap-0.5 md:flex">{links}</div>
-          <span className="mx-1.5 hidden h-4 w-px bg-ink/15 md:block" aria-hidden />
+        <div className="flex items-center">
+          <Wordmark className="px-3 text-[1.0625rem]" />
+          <div className="mr-5 ml-6 hidden items-center gap-0.5 md:flex">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="menu"
+              onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+              onClick={(e) => setOpen((e.detail > 0 && matchMedia("(hover: hover)").matches) || !open)}
+              className={`flex items-center gap-1.5 ${top(open || PRODUCT.some(({ href }) => isActive(href)))}`}
+            >
+              Product
+              <svg
+                viewBox="0 0 10 10"
+                className={`h-2.5 w-2.5 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M2 3.5l3 3 3-3" />
+              </svg>
+            </button>
+            {LINKS.map(({ href, label }) => (
+              <Link key={href} {...link(href)} className={top(isActive(href))}>
+                {label}
+              </Link>
+            ))}
+          </div>
           <Link
             href="/demo"
             aria-current={path === "/demo" ? "page" : undefined}
-            className={`ml-auto rounded-lg px-3.5 py-2 font-medium tracking-[-0.01em] md:ml-0 ${path === "/demo" ? "bg-ink/10 text-ink" : "cta"}`}
+            className={`ml-auto rounded-[10px] px-3.5 py-2 font-medium md:ml-0 ${path === "/demo" ? "bg-ink/10 text-ink" : "cta"}`}
           >
             {path === "/demo" ? "Live demo" : "Try the demo"}
           </Link>
@@ -101,7 +136,7 @@ export function SiteHeader() {
             aria-controls="menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen(!open)}
-            className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-ink/10 md:hidden"
+            className="ml-1 grid h-9 w-9 place-items-center rounded-[10px] text-ink hover:bg-ink/10 md:hidden"
           >
             <svg
               viewBox="0 0 16 16"
@@ -118,10 +153,44 @@ export function SiteHeader() {
         <div
           id="menu"
           inert={!open}
-          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out md:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0"}`}
+          className={`grid w-0 min-w-full transition-[grid-template-rows,opacity] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0"}`}
         >
-          <div className="overflow-hidden text-base">
-            <div className="mt-1.5 border-t border-ink/12 pt-1.5">{links}</div>
+          <div className="overflow-hidden">
+            <div className="mt-1.5 grid gap-0.5 border-t border-ink/10 pt-1.5 md:grid-cols-2">
+              {PRODUCT.map(({ href, label, note, icon }) => (
+                <Link
+                  key={href}
+                  {...link(href)}
+                  className={`group flex items-center gap-3 rounded-[10px] p-2.5 transition-colors duration-200 hover:bg-ink/8 ${isActive(href) ? "bg-ink/8" : ""}`}
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink/8 transition-colors duration-200 group-hover:bg-accent group-hover:text-page">
+                    <svg
+                      viewBox="0 0 16 16"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d={icon} />
+                    </svg>
+                  </span>
+                  <span>
+                    <span className="block font-medium">{label}</span>
+                    <span className="block text-[0.8125rem] text-muted">{note}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <div className="mt-1.5 flex border-t border-ink/10 pt-1.5 md:hidden">
+              {LINKS.map(({ href, label }) => (
+                <Link key={href} {...link(href)} className={`flex-1 py-3 text-center ${top(isActive(href))}`}>
+                  {label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </nav>

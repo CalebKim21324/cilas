@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PREVIEW_DATE = "2025-11-12"
 PREVIEW_CLINICIANS = ("C02", "C06", "C10")
 SUMMARY_KEYS = (
-    "completed_visits", "overtime_rate", "behind_45_rate", "behind_90_rate",
+    "completed_visits", "overtime_rate", "overtime_predicted", "behind_45_rate", "behind_90_rate",
     "max_overtime_risk", "default_visit_value", "weekly",
     "brier_model", "brier_base_rate",
 )

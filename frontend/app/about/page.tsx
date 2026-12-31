@@ -1,106 +1,237 @@
 import type { Metadata } from "next";
-import { heading, shell, SiteFooter, textLink, Words } from "../ui";
+import { pct } from "../lib/api";
+import saved from "../lib/saved-results.json";
+import { DemoButton, heading, shell, SiteFooter, Words } from "../ui";
 
 export const metadata: Metadata = {
   title: "About | Cilas",
   description: "Why Cilas exists, what it stands for, and where it is today.",
 };
 
-const BELIEFS = [
-  { title: "Limits come first", body: "If the overtime risk is too high, Cilas won't suggest the booking." },
-  { title: "Less data is better", body: "Times, visit types and scrambled IDs. Never a patient's name." },
-  { title: "Show the misses too", body: "We publish the delays next to the revenue." },
+const { summary, field } = saved;
+const LIMIT = summary.max_overtime_risk;
+const RISKS = [
+  { label: "Predicted", rate: summary.overtime_predicted },
+  { label: "Happened", rate: summary.overtime_rate },
 ];
 
-const FACTS = [
-  { title: "Forecast", body: "A machine-learning model scores each appointment 48 hours out." },
-  { title: "Safety check", body: "Cilas works out the odds of overtime for the whole day before adding anyone." },
-  { title: "Data", body: "Every schedule is computer-generated. No patient records, ever." },
-  { title: "Status", body: "Version 1. It works, but no clinic has used it yet." },
+const SEES = ["Appointment time", "Visit type", "Past attendance", "Scrambled ID"];
+const NEVER = ["Name", "Date of birth", "Phone number"];
+
+const STATUS = [
+  {
+    state: "Built",
+    title: "Forecast and limits",
+    body: "Scores each appointment 48 hours out, then checks the whole day.",
+    done: true,
+  },
+  {
+    state: "Tested",
+    title: "Two months of schedules",
+    body: `${field.slots.toLocaleString("en-US")} computer-generated appointments it had never seen.`,
+    done: true,
+  },
+  {
+    state: "Not yet",
+    title: "A real clinic",
+    body: "No clinic has used Cilas. That's the test that counts.",
+    done: false,
+  },
 ];
+
+const PROFILES = [
+  { href: "https://kimcaleb.com", label: "Portfolio", where: "kimcaleb.com" },
+  { href: "https://www.linkedin.com/in/caleb-kim04/", label: "LinkedIn", where: "caleb-kim04" },
+  { href: "https://github.com/CalebKim21324", label: "GitHub", where: "CalebKim21324" },
+];
+
+const tile = "flex flex-col rounded-2xl p-5 sm:p-7";
+const tileTitle = "text-lg font-[450] tracking-[-0.03em] sm:text-xl";
 
 export default function About() {
   return (
     <>
       <main>
-        <section className="night grid min-h-[34rem] [container-type:inline-size] lg:min-h-[82svh] lg:grid-cols-2">
-          <div className="flex items-end px-5 pt-32 pb-12 sm:px-8 sm:pb-16 lg:pl-[max(2rem,calc((100cqw-76rem)/2+2rem))]">
-            <div>
-              <h1 className="settle max-w-xl text-[clamp(2.125rem,3.7vw,3.25rem)] leading-[1.05] font-[450] tracking-[-0.05em] text-balance">
-                <span className="block text-balance">
-                  Clinics can&apos;t stop every <span className="whitespace-nowrap">no-show</span>.{" "}
-                </span>
-                <span className="block text-balance">They can plan for them.</span>
-              </h1>
-              <p className="mt-5 max-w-md text-base leading-relaxed text-pretty text-muted">
-                Cilas is built to help physical therapy clinics see more patients while keeping overtime risk low.
-              </p>
-            </div>
+        <section className={`${shell} pt-32 sm:pt-36`}>
+          <div className="grid items-end gap-x-16 gap-y-5 lg:grid-cols-[2.7fr_1fr]">
+            <h1 className="settle text-[clamp(2.125rem,3.9vw,3.25rem)] leading-[1.03] font-[450] tracking-[-0.055em]">
+              <span className="block">
+                Clinics can&apos;t stop every <span className="whitespace-nowrap">no-show</span>.{" "}
+              </span>
+              <span className="block">They can plan for them.</span>
+            </h1>
+            <p className="max-w-sm text-base leading-relaxed text-pretty text-muted lg:pb-1.5">
+              Cilas helps physical therapy clinics see more patients while keeping overtime risk low.
+            </p>
           </div>
-          <div className="relative min-h-72 overflow-clip">
-            <img
-              src="/media/table.jpg"
-              alt="A therapist treats a patient on a treatment table"
-              className="ease-back absolute inset-0 h-full w-full object-cover object-[55%_50%]"
-            />
+          <div className="mt-10 grid h-[17rem] grid-rows-1 grid-cols-[1fr_2.1fr] gap-3 sm:h-[24rem] sm:gap-4 lg:h-[min(27rem,48svh)]">
+            <div className="overflow-clip rounded-2xl">
+              <img
+                src="/media/shoulder.jpg"
+                alt="A therapist guides a patient's shoulder"
+                className="ease-back h-full w-full object-cover object-[52%_30%]"
+              />
+            </div>
+            <div className="overflow-clip rounded-2xl">
+              <img
+                src="/media/table.jpg"
+                alt="A therapist treats a patient on a treatment table"
+                className="ease-back h-full w-full object-cover object-[50%_42%]"
+              />
+            </div>
           </div>
         </section>
 
-        <section className="tint">
+        <section className={`${shell} py-20 sm:py-28`}>
+          <p className="mx-auto max-w-4xl text-[clamp(1.5rem,2.9vw,2.375rem)] leading-[1.25] font-[450] tracking-[-0.04em] text-pretty">
+            <Words>
+              Leave the gap and the hour is lost. Double-book on a hunch and a therapist may stay late. Cilas puts a
+              number on that choice, before anyone has to make it.
+            </Words>
+          </p>
+        </section>
+
+        <section className="bg-surface">
           <div className={`${shell} py-16 sm:py-20`}>
             <h2 className={heading}>
               <Words>What we stand for</Words>
             </h2>
-            <div className="mt-8 grid gap-x-12 gap-y-8 sm:mt-10 md:grid-cols-3">
-              {BELIEFS.map(({ title, body }) => (
-                <div key={title} className="border-t border-ink pt-5">
-                  <h3 className="text-lg font-[450] tracking-[-0.03em] sm:text-xl">{title}</h3>
-                  <p className="mt-3 max-w-xs leading-relaxed text-pretty text-muted">{body}</p>
+            <div className="mt-8 grid gap-3 sm:gap-4 lg:grid-cols-3">
+              <article className={`night glow ${tile}`}>
+                <h3 className={tileTitle}>Limits come first</h3>
+                <p className="mt-2 leading-relaxed text-pretty text-muted">
+                  If the day&apos;s overtime risk would reach {pct(LIMIT, 0)}, Cilas won&apos;t suggest the booking.
+                </p>
+                <div className="mt-auto pt-9">
+                  <div className="relative space-y-3 pt-6 text-sm tabular-nums">
+                    <div className="absolute inset-y-0 right-14 left-20" aria-hidden>
+                      <div className="absolute inset-y-0 left-[80%] border-l border-dashed border-ink/50">
+                        <span className="absolute -top-0.5 right-2 text-[0.8125rem] whitespace-nowrap text-muted">
+                          {pct(LIMIT, 0)} limit
+                        </span>
+                      </div>
+                    </div>
+                    {RISKS.map(({ label, rate }) => (
+                      <div key={label} className="flex items-center">
+                        <span className="w-20 text-muted">{label}</span>
+                        <span className="h-2 flex-1 rounded-full bg-ink/10">
+                          <span
+                            className="block h-full rounded-full bg-accent"
+                            style={{ width: pct((rate / LIMIT) * 0.8) }}
+                          />
+                        </span>
+                        <span className="w-14 text-right">{pct(rate)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-5 text-[0.8125rem] text-muted">Share of double-booked days ending in overtime</p>
                 </div>
-              ))}
+              </article>
+
+              <article className={`paper lift ${tile}`}>
+                <h3 className={tileTitle}>Less data is better</h3>
+                <p className="mt-2 leading-relaxed text-pretty text-muted">
+                  A schedule is enough. We never need to know who the patient is.
+                </p>
+                <div className="mt-auto grid grid-cols-2 gap-x-6 pt-9 text-sm">
+                  {[
+                    { label: "Cilas uses", items: SEES, used: true },
+                    { label: "Never asks for", items: NEVER, used: false },
+                  ].map(({ label, items, used }) => (
+                    <div key={label}>
+                      <h4 className="text-[0.8125rem] text-muted">{label}</h4>
+                      <ul className="mt-2">
+                        {items.map((item) => (
+                          <li
+                            key={item}
+                            className={`border-t border-line py-2 ${used ? "" : "text-muted line-through decoration-axis"}`}
+                          >
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              <article className={`tint ${tile}`}>
+                <h3 className={tileTitle}>Show the misses too</h3>
+                <p className="mt-2 leading-relaxed text-pretty text-muted">
+                  Double-booking has a cost. We publish the delays next to the revenue.
+                </p>
+                <div className="mt-auto pt-9">
+                  <div className="text-5xl leading-none font-[450] tracking-[-0.055em] tabular-nums">
+                    {pct(summary.behind_45_rate)}
+                  </div>
+                  <p className="mt-3 text-sm text-pretty text-muted">
+                    of double-booked days ran 45 minutes or more behind at some point
+                  </p>
+                  <div className="mt-5 h-2 overflow-hidden rounded-full bg-page brightness-90" aria-hidden>
+                    <div className="h-full rounded-full bg-accent" style={{ width: pct(summary.behind_45_rate) }} />
+                  </div>
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
-        <section className="bg-surface">
-          <div className={`${shell} grid gap-x-20 gap-y-12 py-16 sm:py-20 lg:grid-cols-[1fr_1.35fr]`}>
-            <h2 className={heading}>
-              <Words>Where Cilas is today</Words>
-            </h2>
-            <dl className="border-b border-line">
-              {FACTS.map(({ title, body }) => (
-                <div key={title} className="grid gap-x-8 gap-y-1 border-t border-line py-4 sm:grid-cols-[9rem_1fr]">
-                  <dt className="font-medium">{title}</dt>
-                  <dd className="leading-relaxed text-pretty text-muted">{body}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+        <section className={`${shell} py-16 sm:py-20`}>
+          <h2 className={heading}>
+            <Words>Where Cilas is today</Words>
+          </h2>
+          <ol className="mt-10 grid md:grid-cols-3">
+            {STATUS.map(({ state, title, body, done }) => (
+              <li
+                key={title}
+                className={`relative border-l pb-9 pl-7 last:pb-0 md:border-t md:border-l-0 md:pt-7 md:pr-10 md:pb-0 md:pl-0 ${done ? "border-accent" : "border-dashed border-axis"}`}
+              >
+                <span
+                  className={`absolute top-1 -left-[7px] h-[13px] w-[13px] rounded-full border-2 md:-top-[7px] md:left-0 ${done ? "border-accent bg-accent" : "border-axis bg-page"}`}
+                  aria-hidden
+                />
+                <span className="text-sm text-muted">{state}</span>
+                <h3 className={`mt-1 ${tileTitle}`}>{title}</h3>
+                <p className="mt-2 max-w-xs leading-relaxed text-pretty text-muted">{body}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        <section className={`${shell} grid gap-x-20 gap-y-12 py-16 sm:py-20 lg:grid-cols-[1fr_1.35fr]`}>
-          <h2 className={heading}>
-            <Words>Who&apos;s building it</Words>
-          </h2>
-          <div className="grid items-end gap-x-10 gap-y-8 sm:grid-cols-[15rem_1fr]">
-            <figure className="portrait relative aspect-[4/5] lift max-w-60 overflow-clip rounded-2xl">
+        <section className="tint">
+          <div className={`${shell} grid items-center gap-x-20 gap-y-9 py-16 sm:py-20 md:grid-cols-[19rem_1fr]`}>
+            <div className="portrait lift aspect-[4/5] max-w-[19rem] overflow-clip rounded-2xl">
               <img src="/media/caleb.jpg" alt="Caleb Kim" className="h-full w-full object-cover object-top" />
-              <figcaption className="absolute inset-x-0 bottom-0 p-5">
-                <span className="block text-xl font-[450] tracking-[-0.035em]">Caleb Kim</span>
-                <span className="mt-1 block text-sm">Founder &amp; Engineer</span>
-              </figcaption>
-            </figure>
+            </div>
             <div>
-              <div className="flex gap-x-6 gap-y-3 sm:flex-col">
-                <a href="https://kimcaleb.com" className={textLink}>
-                  Portfolio
-                </a>
-                <a href="https://www.linkedin.com/in/caleb-kim04/" className={textLink}>
-                  LinkedIn
-                </a>
-                <a href="https://github.com/CalebKim21324" className={textLink}>
-                  GitHub
-                </a>
+              <h2 className={heading}>
+                <Words>Built by Caleb Kim</Words>
+              </h2>
+              <p className="mt-2 text-muted">Founder &amp; Engineer</p>
+              <ul className="mt-7 max-w-lg border-b border-line">
+                {PROFILES.map(({ href, label, where }) => (
+                  <li key={href} className="border-t border-line">
+                    <a href={href} className="group flex items-center gap-4 py-3.5">
+                      <span className="font-medium">{label}</span>
+                      <span className="ml-auto text-sm text-muted transition-colors group-hover:text-ink">{where}</span>
+                      <svg
+                        viewBox="0 0 14 14"
+                        className="h-3 w-3 text-muted transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <path d="M3 11l8-8M4.5 3H11v6.5" />
+                      </svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8">
+                <DemoButton />
               </div>
             </div>
           </div>
