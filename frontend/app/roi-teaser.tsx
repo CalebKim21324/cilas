@@ -16,7 +16,9 @@ export function RoiTeaser({ visits, defaultValue }: { visits: number; defaultVal
       <div>
         <h2 className={heading}>What is a recovered visit worth to you?</h2>
         <div className="mt-12 flex items-baseline justify-between">
-          <label htmlFor="visit-value" className="text-muted">Value per visit</label>
+          <label htmlFor="visit-value" className="text-muted">
+            Value per visit
+          </label>
           <span className="text-xl font-medium tabular-nums">{usd(value)}</span>
         </div>
         <input
@@ -35,13 +37,15 @@ export function RoiTeaser({ visits, defaultValue }: { visits: number; defaultVal
       <div className="lg:text-right">
         <output
           htmlFor="visit-value"
-          className="block text-[clamp(3.75rem,9vw,7rem)] leading-none font-medium tracking-[-0.055em] tabular-nums"
+          className="block text-[clamp(3.75rem,9vw,7rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums"
         >
           {usd(visits * value)}
         </output>
         <p className="mt-4 text-muted">
           Gross recovered revenue from {visits.toLocaleString("en-US")} visits in the 2-month held-out backtest.{" "}
-          <Link href="/demo" className={`${textLink} whitespace-nowrap text-ink`}>Inspect the full daily schedule</Link>
+          <Link href="/demo" className={`${textLink} whitespace-nowrap text-ink`}>
+            Inspect the full daily schedule
+          </Link>
         </p>
       </div>
     </div>

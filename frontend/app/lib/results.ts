@@ -5,7 +5,7 @@ export type Results = {
   live: boolean;
   summary: Pick<
     Summary,
-    "completed_visits" | "overtime_rate" | "behind_45_rate" | "behind_90_rate" | "default_visit_value"
+    "completed_visits" | "overtime_rate" | "behind_45_rate" | "behind_90_rate" | "max_overtime_risk" | "default_visit_value"
   >;
   clinicians: Triage["clinicians"];
 };
@@ -32,6 +32,6 @@ export async function loadResults(): Promise<Results> {
     const clinicians = triage.clinicians.filter((c) => ids.includes(c.clinician_id));
     return { live: true, summary, clinicians };
   } catch {
-    return { live: false, ...saved };
+    return { live: false, summary: saved.summary, clinicians: saved.clinicians };
   }
 }

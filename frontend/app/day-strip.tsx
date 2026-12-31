@@ -48,7 +48,7 @@ export function DayStrip({ clinicians }: { clinicians: Triage["clinicians"] }) {
                     </span>
                     {slot.double_book && (
                       <span
-                        className="settle absolute top-[47px] flex h-7 items-center justify-center rounded-[3px] bg-accent font-medium text-page"
+                        className="absolute top-[47px] flex h-7 items-center justify-center rounded-[3px] bg-accent font-medium text-page"
                         style={place}
                       >
                         <span className="sr-only">, double-book</span>

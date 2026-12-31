@@ -11,6 +11,31 @@
   --accent: #1b64be; /* means one thing on both pages: capacity Cilas adds */
 }
 
+/* Full-width bands re-point the same tokens, so every component works on any of them. */
+.night,
+.blue {
+  background: var(--page);
+  color: var(--ink);
+}
+.night {
+  color-scheme: dark;
+  --page: #0b1628;
+  --surface: #14223a;
+  --ink: #ffffff;
+  --muted: #a9b6c8;
+  --line: #22324c;
+  --axis: #4b5d7a;
+  --accent: #6aabf1;
+}
+.blue {
+  --page: #1b64be;
+  --ink: #ffffff;
+  --muted: #e0ecfb;
+  --line: #4783cb;
+  --axis: #8db4e4;
+  --accent: #ffffff;
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
@@ -40,7 +65,8 @@ body {
 .slider {
   appearance: none;
   height: 24px;
-  background: linear-gradient(var(--ink), var(--ink)) left / var(--filled) 2px no-repeat,
+  background:
+    linear-gradient(var(--ink), var(--ink)) left / var(--filled) 2px no-repeat,
     linear-gradient(var(--axis), var(--axis)) center / 100% 2px no-repeat;
   cursor: pointer;
 }
@@ -73,18 +99,20 @@ body {
   outline-offset: 3px;
 }
 
-/* The one piece of motion: double-books settle under their slots once, on load. */
+/* The one piece of motion: Cilas passes once across the schedule and fills it in. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
-  .settle {
-    animation: settle 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms both;
+  .fill-in {
+    animation: fill-in 2200ms cubic-bezier(0.45, 0, 0.15, 1) 400ms both;
   }
 }
-@keyframes settle {
+@keyframes fill-in {
   from {
-    opacity: 0;
-    transform: translateY(-14px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
   }
 }

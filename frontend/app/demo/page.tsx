@@ -25,7 +25,7 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
 
 const field =
   "rounded-md border border-axis bg-page px-2.5 py-1.5 text-ink tabular-nums transition-colors hover:border-ink";
-const title = "text-2xl font-medium tracking-[-0.03em]";
+const title = "text-2xl font-[450] tracking-[-0.035em] sm:text-3xl";
 
 function WeekTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: Week }[] }) {
   const week = payload?.[0]?.payload;
@@ -105,7 +105,12 @@ function WeeklyChart({ weekly }: { weekly: Week[] }) {
 function TriageTable({ triage }: { triage: Triage }) {
   const head = "pb-3 pr-4 align-bottom font-normal sm:pr-6 sm:whitespace-nowrap";
   return (
-    <div className="mt-8 overflow-x-auto [scrollbar-width:thin]" tabIndex={0} role="region" aria-label="Daily triage table">
+    <div
+      className="mt-8 overflow-x-auto [scrollbar-width:thin]"
+      tabIndex={0}
+      role="region"
+      aria-label="Daily triage table"
+    >
       <table className="w-full text-[0.9375rem] tabular-nums">
         <thead className="text-left text-sm text-muted">
           <tr>
@@ -125,7 +130,11 @@ function TriageTable({ triage }: { triage: Triage }) {
               return (
                 <tr key={slot.appointment_id}>
                   {i === 0 && (
-                    <th scope="rowgroup" rowSpan={c.slots.length} className="pt-5 pr-4 sm:pr-6 text-left align-top font-medium whitespace-nowrap">
+                    <th
+                      scope="rowgroup"
+                      rowSpan={c.slots.length}
+                      className="pt-5 pr-4 sm:pr-6 text-left align-top font-medium whitespace-nowrap"
+                    >
                       {c.clinician_id} <span className="ml-1 font-normal text-muted">{c.location_id}</span>
                     </th>
                   )}
@@ -134,7 +143,10 @@ function TriageTable({ triage }: { triage: Triage }) {
                     {slot.visit_type === "follow_up" ? "Follow-up" : "Initial eval"}
                   </td>
                   <td className={`${edge} pr-4 sm:pr-6`}>
-                    <span className="inline-block w-16 rounded-[3px] py-1 text-center text-sm" style={riskTint(slot.risk)}>
+                    <span
+                      className="inline-block w-16 rounded-[3px] py-1 text-center text-sm"
+                      style={riskTint(slot.risk)}
+                    >
                       {pct(slot.risk, 0)}
                     </span>
                   </td>
@@ -206,34 +218,26 @@ export default function Dashboard() {
   return (
     <>
       <SiteHeader demo />
-      <main className={`${shell} pt-14 pb-28 sm:pt-20 sm:pb-40`}>
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div>
-            <h1 className={heading}>Held-out backtest</h1>
-            {first && last && (
-              <p className="mt-3 text-lg text-muted">
-                {day(first)} to {day(last, { month: "short", day: "numeric", year: "numeric" })}
-              </p>
-            )}
-          </div>
-          <SyntheticBadge>Synthetic data</SyntheticBadge>
-        </div>
-
-        {summaryError && (
-          <p role="alert" className="mt-12 border-t border-ink pt-5 text-lg">
-            {summaryError}
-          </p>
-        )}
-        {!summary && !summaryError && <p className="mt-12 text-muted">Loading…</p>}
-
-        {summary && (
-          <>
-            <section className="mt-12 rounded-xl bg-surface p-5 sm:p-8">
-              <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+      <main>
+        <div className="night">
+          <div className={`${shell} pt-12 pb-14 sm:pt-16 sm:pb-20`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+              <div>
+                <h1 className={heading}>Held-out backtest</h1>
+                {first && last && (
+                  <p className="mt-3 text-lg text-muted">
+                    {day(first)} to {day(last, { month: "short", day: "numeric", year: "numeric" })}
+                  </p>
+                )}
+              </div>
+              <SyntheticBadge>Synthetic data</SyntheticBadge>
+            </div>
+            {summary && (
+              <div className="flex flex-wrap items-end justify-between mt-14 gap-x-12 gap-y-8 sm:mt-20">
                 <div>
                   <div className="text-muted">Gross recovered revenue</div>
                   <div
-                    className="mt-2 text-[clamp(3rem,7vw,5rem)] leading-none font-medium tracking-[-0.055em] tabular-nums"
+                    className="mt-2 text-[clamp(3.5rem,9vw,7rem)] leading-none font-[450] tracking-[-0.055em] tabular-nums"
                     aria-live="polite"
                   >
                     {validValue ? (
@@ -258,62 +262,86 @@ export default function Dashboard() {
                   <p className="mt-2 text-sm text-muted">Before overtime and other costs</p>
                 </div>
               </div>
-              <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-9 border-t border-line pt-7 lg:grid-cols-5">
-                <Figure
-                  label="Recovered visits"
-                  value={summary.completed_visits.toLocaleString("en-US")}
-                  note={`Completed, from ${summary.added_bookings.toLocaleString("en-US")} added bookings`}
-                />
-                <Figure
-                  label="Realized overtime"
-                  value={pct(summary.overtime_rate)}
-                  note={`Predicted ${pct(summary.overtime_predicted)}; daily predicted-risk limit ${pct(summary.max_overtime_risk, 0)}`}
-                />
-                <Figure label="Ever 45+ min behind" value={pct(summary.behind_45_rate)} note="At some point in the day" />
-                <Figure label="Ever 90+ min behind" value={pct(summary.behind_90_rate)} note="At some point in the day" />
-                <Figure
-                  label="Brier score"
-                  value={summary.brier_model.toFixed(3)}
-                  note={`Lower is better; ${summary.brier_base_rate.toFixed(3)} using the average rate alone`}
-                />
-              </dl>
-              <p className="mt-8 text-sm text-muted">
-                Overtime and delay rates cover the {summary.double_booked_days} double-booked clinician-days out of{" "}
-                {summary.clinician_days}.
-              </p>
-            </section>
+            )}
+          </div>
+        </div>
 
-            <WeeklyChart weekly={summary.weekly} />
+        <div className={`${shell} pb-28 sm:pb-40`}>
+          {summaryError && (
+            <p role="alert" className="mt-12 border-t border-ink pt-5 text-lg">
+              {summaryError}
+            </p>
+          )}
+          {!summary && !summaryError && <p className="mt-12 text-muted">Loading…</p>}
 
-            <section className="pt-20 sm:pt-28">
-              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-                <div>
-                  <h2 className={title}>Daily triage</h2>
-                  <p className="mt-2 text-muted">Risk as predicted 48 hours before the clinic opens.</p>
-                </div>
-                <label className="flex items-center gap-2.5">
-                  Date
-                  <input
-                    type="date"
-                    min={first}
-                    max={last}
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className={field}
+          {summary && (
+            <>
+              <section className="pt-12 sm:pt-16">
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-5">
+                  <Figure
+                    label="Recovered visits"
+                    value={summary.completed_visits.toLocaleString("en-US")}
+                    note={`Completed, from ${summary.added_bookings.toLocaleString("en-US")} added bookings`}
                   />
-                </label>
-              </div>
-              {triage && <TriageTable triage={triage} />}
-              {triageError && (
-                <p role="alert" className="mt-8 border-t border-line pt-5">
-                  {triageError}
+                  <Figure
+                    label="Realized overtime"
+                    value={pct(summary.overtime_rate)}
+                    note={`Predicted ${pct(summary.overtime_predicted)}; daily predicted-risk limit ${pct(summary.max_overtime_risk, 0)}`}
+                  />
+                  <Figure
+                    label="Ever 45+ min behind"
+                    value={pct(summary.behind_45_rate)}
+                    note="At some point in the day"
+                  />
+                  <Figure
+                    label="Ever 90+ min behind"
+                    value={pct(summary.behind_90_rate)}
+                    note="At some point in the day"
+                  />
+                  <Figure
+                    label="Brier score"
+                    value={summary.brier_model.toFixed(3)}
+                    note={`Lower is better; ${summary.brier_base_rate.toFixed(3)} using the average rate alone`}
+                  />
+                </dl>
+                <p className="mt-8 text-sm text-muted">
+                  Overtime and delay rates cover the {summary.double_booked_days} double-booked clinician-days out of{" "}
+                  {summary.clinician_days}.
                 </p>
-              )}
-              {!date && <p className="mt-8 text-muted">Choose a date.</p>}
-              {date && !triage && !triageError && <p className="mt-8 text-muted">Loading…</p>}
-            </section>
-          </>
-        )}
+              </section>
+
+              <WeeklyChart weekly={summary.weekly} />
+
+              <section className="pt-20 sm:pt-28">
+                <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+                  <div>
+                    <h2 className={title}>Daily triage</h2>
+                    <p className="mt-2 text-muted">Risk as predicted 48 hours before the clinic opens.</p>
+                  </div>
+                  <label className="flex items-center gap-2.5">
+                    Date
+                    <input
+                      type="date"
+                      min={first}
+                      max={last}
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className={field}
+                    />
+                  </label>
+                </div>
+                {triage && <TriageTable triage={triage} />}
+                {triageError && (
+                  <p role="alert" className="mt-8 border-t border-line pt-5">
+                    {triageError}
+                  </p>
+                )}
+                {!date && <p className="mt-8 text-muted">Choose a date.</p>}
+                {date && !triage && !triageError && <p className="mt-8 text-muted">Loading…</p>}
+              </section>
+            </>
+          )}
+        </div>
       </main>
       <SiteFooter />
     </>

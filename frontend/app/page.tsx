@@ -2,7 +2,9 @@ import Link from "next/link";
 import { DayStrip } from "./day-strip";
 import { pct, usd } from "./lib/api";
 import { loadResults, type Results } from "./lib/results";
+import saved from "./lib/saved-results.json";
 import { RoiTeaser } from "./roi-teaser";
+import { Steps } from "./steps";
 import { Figure, heading, shell, SiteFooter, SiteHeader, SyntheticBadge, textLink } from "./ui";
 
 export const dynamic = "force-dynamic"; // read the backtest on each request, never at build time
@@ -23,20 +25,33 @@ const REASONS = [
   },
 ];
 
-const STEPS = [
-  {
-    title: "Ingest",
-    body: "Start from a zero-PHI schedule export: hashed patient IDs, visit types and times.",
-  },
-  {
-    title: "Forecast",
-    body: "Each booked slot gets a no-show and late-cancel risk, 48 hours before the clinic opens.",
-  },
-  {
-    title: "Optimize",
-    body: "The front desk sees exactly which follow-up slots are cleared to double-book that day.",
-  },
-];
+/** The whole backtest as a picture. Drawn from the results by scripts/save_results.py. */
+function Field() {
+  const { slots, added, clinicians, days } = saved.field;
+  const count = (n: number) => n.toLocaleString("en-US");
+  const image = "absolute inset-y-0 left-0 h-full w-full min-w-[1100px] max-w-none";
+  return (
+    <figure>
+      <div
+        className="relative h-[22rem] overflow-hidden sm:h-[28rem]"
+        role="img"
+        aria-label={`${count(slots)} booked slots drawn as tiles, with ${count(added)} double-books in blue`}
+      >
+        <img src="/field-booked.svg" alt="" className={image} />
+        <img src="/field-added.svg" alt="" className={`${image} fill-in`} />
+      </div>
+      <figcaption className={`${shell} flex flex-wrap justify-between gap-x-10 gap-y-2 py-6 text-sm text-muted`}>
+        <span>
+          Every booked slot in a synthetic backtest: {count(slots)} slots, {clinicians} clinicians, {days} days.
+        </span>
+        <span className="flex items-center gap-2.5">
+          <span className="h-3 w-3 rounded-[2px] bg-accent" aria-hidden />
+          {count(added)} recommended double-books
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
 function Preview({ live, summary, clinicians }: Results) {
   return (
@@ -54,10 +69,7 @@ function Preview({ live, summary, clinicians }: Results) {
       </p>
       <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-7 lg:grid-cols-4">
         <Figure value={summary.completed_visits.toLocaleString("en-US")} label="Recovered visits" />
-        <Figure
-          value={usd(summary.completed_visits * summary.default_visit_value)}
-          label="Gross recovered revenue"
-        />
+        <Figure value={usd(summary.completed_visits * summary.default_visit_value)} label="Gross recovered revenue" />
         <Figure value={pct(summary.overtime_rate)} label="Realized overtime" />
         <Figure value={pct(summary.behind_90_rate)} label="Ever 90+ min behind" />
       </dl>
@@ -73,37 +85,55 @@ function Preview({ live, summary, clinicians }: Results) {
 
 export default async function Landing() {
   const results = await loadResults();
+  const { summary, clinicians } = results;
+  const example = clinicians.find((c) => c.clinician_id === "C06") ?? clinicians[0];
   return (
     <>
       <SiteHeader />
       <main>
-        <section className={`${shell} pt-16 sm:pt-24`}>
-          <p className="text-muted">Built for multi-location Physical Therapy</p>
-          <h1 className="mt-5 text-[clamp(2.625rem,5.6vw,4.5rem)] leading-[1.02] font-medium tracking-[-0.05em]">
-            <span className="block text-balance">Fill the holes in your schedule. </span>
-            <span className="block text-balance">Without burning out your clinicians.</span>
-          </h1>
-          <div className="mt-8 grid items-end gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,40rem)_1fr]">
-            <p className="text-lg leading-relaxed text-pretty text-muted sm:text-xl sm:leading-relaxed">
-              Dynamic capacity and no-show intelligence for outpatient clinics. No EHR integration needed. Forecast risk
-              48 hours out and safely <span className="whitespace-nowrap">double-book</span> follow-up slots, with predicted overtime risk under 10%.
-            </p>
-            <div className="flex flex-wrap items-center gap-x-7 gap-y-4 lg:justify-end">
-              <Link
-                href="/demo"
-                className="rounded-md bg-ink px-5 py-3 font-medium text-page transition-colors hover:bg-accent"
-              >
-                Launch Interactive Demo
-              </Link>
-              <a href="#how-it-works" className={textLink}>How it works</a>
+        <section className="night overflow-hidden">
+          <div className={`${shell} pt-14 pb-14 sm:pt-20 sm:pb-16`}>
+            <p className="text-muted">Built for multi-location Physical Therapy</p>
+            <h1 className="mt-5 text-[clamp(2.625rem,5.7vw,4.75rem)] leading-[1.02] font-[450] tracking-[-0.05em]">
+              <span className="block text-balance">Fill the holes in your schedule. </span>
+              <span className="block text-balance">Without burning out your clinicians.</span>
+            </h1>
+            <div className="mt-8 grid items-end gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,40rem)_1fr]">
+              <p className="text-lg leading-relaxed text-pretty text-muted">
+                Dynamic capacity and no-show intelligence for outpatient clinics. No EHR integration needed. Forecast
+                risk 48 hours out and safely <span className="whitespace-nowrap">double-book</span>{" "}
+                <span className="whitespace-nowrap">follow-up</span> slots, with predicted overtime risk under 10%.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-7 gap-y-4 lg:justify-end">
+                <Link
+                  href="/demo"
+                  className="rounded-md bg-ink px-5 py-3 font-medium text-page transition-colors hover:bg-accent"
+                >
+                  Launch Interactive Demo
+                </Link>
+                <a href="#how-it-works" className={textLink}>
+                  How it works
+                </a>
+              </div>
             </div>
           </div>
-          <div className="mt-14 sm:mt-16">
+          <Field />
+        </section>
+
+        <section className={`${shell} pt-24 sm:pt-36`}>
+          <div className="grid items-end gap-x-16 gap-y-4 lg:grid-cols-2">
+            <h2 className={heading}>Now look at one day</h2>
+            <p className="max-w-lg leading-relaxed text-pretty text-muted lg:justify-self-end">
+              Three clinicians from the same backtest. Open gaps and likely no-shows create slack, and Cilas only
+              double-books where there should be enough of it.
+            </p>
+          </div>
+          <div className="mt-10 sm:mt-14">
             <Preview {...results} />
           </div>
         </section>
 
-        <section className={`${shell} grid gap-x-16 gap-y-12 pt-28 sm:pt-44 lg:grid-cols-[1fr_1.6fr]`}>
+        <section className={`${shell} grid gap-x-16 gap-y-12 py-24 sm:py-36 lg:grid-cols-[1fr_1.6fr]`}>
           <h2 className={heading}>Why reminders aren&apos;t enough</h2>
           <div>
             {REASONS.map((reason, i) => (
@@ -119,23 +149,22 @@ export default async function Landing() {
           </div>
         </section>
 
-        <section id="how-it-works" className={`${shell} scroll-mt-0 pt-28 sm:pt-44`}>
-          <h2 className={heading}>How it works</h2>
-          <ol className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-3">
-            {STEPS.map((step, i) => (
-              <li key={step.title} className="border-t border-ink pt-5">
-                <h3 className="text-2xl font-medium tracking-[-0.03em] tabular-nums">
-                  <span className="mr-2.5 text-muted">{`0${i + 1}.`}</span>
-                  {step.title}
-                </h3>
-                <p className="mt-3 max-w-sm leading-relaxed text-pretty text-muted">{step.body}</p>
-              </li>
-            ))}
-          </ol>
+        <section id="how-it-works" className="scroll-mt-16 bg-surface">
+          <div className={`${shell} py-24 sm:py-36`}>
+            <h2 className={heading}>How it works</h2>
+            <p className="mt-4 max-w-lg leading-relaxed text-pretty text-muted">
+              The same day for clinician {example.clinician_id}, from raw export to a decision.
+            </p>
+            <div className="mt-14 sm:mt-20">
+              <Steps clinician={example} limit={summary.max_overtime_risk} />
+            </div>
+          </div>
         </section>
 
-        <section className={`${shell} py-28 sm:py-44`}>
-          <RoiTeaser visits={results.summary.completed_visits} defaultValue={results.summary.default_visit_value} />
+        <section className="blue">
+          <div className={`${shell} py-24 sm:py-36`}>
+            <RoiTeaser visits={summary.completed_visits} defaultValue={summary.default_visit_value} />
+          </div>
         </section>
       </main>
       <SiteFooter />
