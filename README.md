@@ -100,3 +100,7 @@ To refresh the website after a new run, from `frontend/`: `python scripts/save_r
 Built by [Caleb Kim](https://kimcaleb.com), who directed the product, its limits and its design. AI tools wrote most of the code and copy.
 
 Photos and video from [Pexels](https://www.pexels.com/license/).
+
+## License
+
+The code is under the [MIT License](LICENSE). The photos and video are not covered by it.
